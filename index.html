@@ -421,7 +421,8 @@ const ridisegna = () => route();
    ===================================================================== */
 async function vBenvenuto() {
   const ospiti = S.imp.ospiti_ammessi !== false;
-  return `<header class="top" style="padding-top:calc(48px + env(safe-area-inset-top));padding-bottom:32px"><div class="wrap">
+  return `<header class="top" style="padding-top:calc(32px + env(safe-area-inset-top));padding-bottom:32px"><div class="wrap">
+      <img src="icons/logo-240.png" alt="Logo Sile Walking" width="96" height="96" style="display:block;margin-bottom:14px">
       <p class="sopra" style="letter-spacing:2px;font-weight:800;color:#BFE3F5">SILE WALKING ASD</p>
       <h1 style="font-size:32px">Iscrizioni allenamenti e uscite</h1>
       <p style="margin:10px 0 0;color:#DCEFF9">Ti riconosciamo una volta sola: poi basta un tocco per iscriverti.</p></div></header>
