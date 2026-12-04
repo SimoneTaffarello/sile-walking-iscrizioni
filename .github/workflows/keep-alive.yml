@@ -1,0 +1,18 @@
+name: Supabase keep-alive
+
+# Una chiamata al giorno al database, così il progetto gratuito non va in pausa
+# (Supabase sospende i progetti free dopo 7 giorni senza attività).
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping del database
+        run: |
+          curl -fsS -X POST "https://qzdjirywldtzryngszer.supabase.co/rest/v1/rpc/isc_ping" \
+            -H "apikey: sb_publishable_i8S8Iiv1ItVSsJEI15zVQw_TZPxNcmR" \
+            -H "Content-Type: application/json" -d '{}'

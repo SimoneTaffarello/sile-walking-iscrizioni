@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sile Walking · Iscrizioni</title>
+<meta name="description" content="Iscrizioni agli allenamenti e alle uscite di Sile Walking">
+<meta name="theme-color" content="#0E5F8F">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sile Walking">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --blu:#0E5F8F;--blu2:#1E8FCB;--azzurro:#48B4E2;--chiaro:#EAF6FC;--giallo:#F4D93E;--rosso:#E1352A;--scuro:#26323A;
+  --grigio:#5A6B75;--bordo:#9CCDE6;--fondo:#F5FAFD;--verde:#1B7F4B;--arancio:#9A3A00;--rossoTesto:#B42318;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--scuro);font:16px/1.45 'Nunito Sans',Arial,sans-serif;color-scheme:light;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Rubik,Arial,sans-serif;margin:0}
+a{color:var(--blu)}
+.wrap{max-width:560px;margin:0 auto}
+.top{background:var(--blu);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 20px}
+.top.admin{background:var(--scuro)}
+.top .sopra{font-size:14px;color:#DCEFF9;margin:0 0 2px}
+.top h1{font-size:26px;line-height:1.15}
+.top .back{color:#BFE3F5;font-weight:800;text-decoration:none;font-size:15px;display:inline-block;margin-bottom:8px}
+.sez{padding:16px 16px 8px}
+.etich{font-size:13px;font-weight:800;letter-spacing:1.5px;color:var(--blu);margin:20px 0 8px;text-transform:uppercase}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(14,95,143,.14);margin-bottom:12px;display:block;color:inherit;text-decoration:none}
+.riga{display:flex;align-items:center;gap:14px}
+.cliccabile{cursor:pointer}
+.data{width:54px;flex-shrink:0;text-align:center;display:flex;flex-direction:column}
+.data .g{font-size:12px;font-weight:800;color:var(--blu2)}
+.data .n{font-family:Rubik,Arial,sans-serif;font-size:26px;font-weight:700;line-height:1.1}
+.cresce{flex:1;min-width:0}
+.tit{margin:0;font-size:16px;font-weight:800}
+.sub{margin:2px 0 0;font-size:14px;color:var(--grigio)}
+.sub.pieno{color:var(--arancio);font-weight:800}
+.sub.rosso{color:var(--rossoTesto);font-weight:800}
+.btn{font:inherit;font-weight:800;font-size:16px;border-radius:12px;border:2px solid var(--blu);background:var(--blu);color:#fff;padding:11px 16px;min-height:48px;cursor:pointer;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2}
+.btn.pieno{width:100%}
+.btn.sec{background:#fff;color:var(--blu)}
+.btn.chiaro{background:var(--chiaro);color:var(--blu);border-color:var(--blu2)}
+.btn.rosso{background:#fff;color:var(--rossoTesto);border-color:var(--rossoTesto)}
+.btn.verde{background:var(--verde);border-color:var(--verde)}
+.btn.piccolo{font-size:14px;padding:8px 12px;min-height:44px;border-radius:10px}
+.btn[disabled]{opacity:.5;cursor:default}
+.pill{font-size:13px;font-weight:800;padding:8px 10px;border-radius:10px;background:var(--chiaro);color:var(--blu);white-space:nowrap;flex-shrink:0}
+.pill.att{background:#FFF6CC;color:#6B5500}
+.pill.no{background:#EEF1F3;color:var(--grigio)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.box{border-radius:12px;padding:12px 14px;margin:10px 0}
+.box b{display:block;font-size:16px;margin-bottom:2px}
+.box.ok{background:#E6F4EC;border:2px solid #4CAF7A}
+.box.attesa{background:#FFF6CC;border:2px solid var(--giallo)}
+.box.info{background:var(--chiaro);border:2px solid var(--bordo)}
+.box.err{background:#FDECEA;border:2px solid var(--rosso)}
+label.l{font-size:14px;font-weight:800;display:block;margin:12px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--bordo);border-radius:10px;background:#fff;color:var(--scuro);width:100%;min-width:0}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;flex-shrink:0;accent-color:var(--blu)}
+textarea{min-height:90px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px}
+.check input{margin-top:1px}
+.due{display:flex;gap:10px}.due>*{flex:1;min-width:0}
+.chip{display:inline-block;font-size:13px;font-weight:800;padding:6px 10px;border-radius:14px;background:var(--chiaro);color:var(--blu);margin:0 6px 6px 0}
+.chip.att{background:#FFF6CC;color:#6B5500}
+.chip.pens{background:#fff;border:2px dashed var(--bordo)}
+.chip.ist{background:var(--blu);color:#fff}
+.chip.osp{background:#F1E9FF;color:#5B3A99}
+.barra{height:10px;border-radius:5px;background:var(--chiaro);overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:var(--blu2)}
+.muted{color:var(--grigio);font-size:14px}
+.vuoto{text-align:center;color:var(--grigio);padding:30px 10px}
+.avatar{width:46px;height:46px;border-radius:23px;background:var(--chiaro);color:var(--blu);font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.thumb{width:92px;align-self:stretch;flex-shrink:0;background:var(--blu2) center/cover no-repeat;border-radius:10px;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;min-height:84px}
+.locandina{width:100%;display:block;max-height:70vh;object-fit:contain;background:#0b2f47}
+.galleria{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.galleria img{height:120px;border-radius:10px;display:block}
+.testo{white-space:pre-wrap;margin:6px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#fff;border-radius:14px;padding:14px;font-weight:800;text-decoration:none;color:var(--scuro);box-shadow:0 1px 3px rgba(14,95,143,.14);min-height:84px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.tile small{color:var(--grigio);font-weight:400;font-size:13px}
+.tile .n{background:var(--rosso);color:#fff;border-radius:10px;padding:1px 8px;font-size:13px;align-self:flex-start}
+.giorno-prog p{margin:4px 0}
+fieldset{border:2px solid var(--chiaro);border-radius:12px;padding:8px 12px 12px;margin:0 0 12px}
+legend{font-weight:800;color:var(--blu);padding:0 6px}
+details summary{cursor:pointer;color:var(--blu);font-weight:800;font-size:14px;margin-top:8px}
+.tabella{width:100%;border-collapse:collapse;font-size:14px}
+.tabella td,.tabella th{padding:6px 4px;border-bottom:1px solid #E3EEF4;text-align:left;vertical-align:top}
+.sett{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sett b{text-align:center;flex:1}
+.pos{width:30px;flex-shrink:0;font-family:Rubik,Arial,sans-serif;font-weight:700;color:var(--blu2);text-align:center}
+nav#nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:#fff;border-top:1px solid #D6E9F3;padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:10}
+nav#nav .in{display:flex;max-width:560px;width:100%}
+nav#nav a{flex:1;text-align:center;text-decoration:none;font-size:12px;color:var(--grigio);padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav#nav a.on{color:var(--blu);font-weight:800}
+nav#nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--scuro);color:#fff;padding:12px 16px;border-radius:12px;z-index:30;text-align:center;max-width:528px;margin:0 auto;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#busy{position:fixed;inset:0;background:rgba(245,250,253,.55);display:flex;align-items:center;justify-content:center;z-index:40}
+.spin{width:40px;height:40px;border:4px solid var(--chiaro);border-top-color:var(--blu);border-radius:50%;animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"><div class="vuoto"><div class="spin" style="margin:60px auto"></div></div></main>
+<nav id="nav" hidden></nav>
+<div id="toast" hidden role="status"></div>
+<div id="busy" hidden><div class="spin"></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Sile Walking · App iscrizioni · Versione 1
+   Tutta la logica dei posti sta nel database (funzioni isc_*):
+   qui si mostra, si chiama la funzione giusta e si ridisegna.
+   ===================================================================== */
+
+const CFG = {
+  url: 'https://qzdjirywldtzryngszer.supabase.co',
+  key: 'sb_publishable_i8S8Iiv1ItVSsJEI15zVQw_TZPxNcmR',   // chiave pubblica: è fatta per stare qui
+  bucket: 'isc-media',
+  xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+  versione: '1.0'
+};
+const sb = supabase.createClient(CFG.url, CFG.key, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'isc-sessione' }
+});
+
+const S = { io: null, n: 0, luoghi: null, tel: null, settLun: null, imp: null };
+const AZ = {}, MODULI = {}, CAMBI = {}, INPUT = {};
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $('#app');
+
+/* ---------- utilità ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TZ = 'Europe/Rome';
+const fmt = (d, o) => new Intl.DateTimeFormat('it-IT', { timeZone: TZ, ...o }).format(new Date(d));
+const maiusc = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const ora = d => fmt(d, { hour: '2-digit', minute: '2-digit' });
+const dataLunga = d => maiusc(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }));
+const dataBreve = d => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+const giornoSigla = d => fmt(d, { weekday: 'short' }).replace('.', '').slice(0, 3).toUpperCase();
+const giornoNum = d => fmt(d, { day: 'numeric' });
+const giornoIso = d => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date(d));
+const quando = d => dataBreve(d) + ' alle ' + ora(d);
+const ymd = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+const oggi = () => ymd(new Date());
+function piuGiorni(s, n) { const x = new Date(s + 'T12:00:00'); x.setDate(x.getDate() + n); return ymd(x); }
+function lunediDi(s) { const x = new Date(s + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x); }
+function aInput(iso) { if (!iso) return ''; const d = new Date(iso); return ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const daInput = v => v ? new Date(v).toISOString() : null;
+const linkApp = h => location.origin + location.pathname + h;
+const urlFile = p => p ? `${CFG.url}/storage/v1/object/public/${CFG.bucket}/${p.split('/').map(encodeURIComponent).join('/')}` : '';
+function mappa(l) {
+  if (!l) return '';
+  const q = (l.lat != null && l.lng != null) ? `${l.lat},${l.lng}` : (l.indirizzo || l.nome);
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+}
+function quandoEvento(e) {
+  if (e.data_fine && giornoIso(e.data_fine) !== giornoIso(e.data_inizio))
+    return `da ${dataBreve(e.data_inizio)} a ${dataBreve(e.data_fine)} · partenza ${ora(e.data_inizio)}`;
+  return `${dataLunga(e.data_inizio)} · ore ${ora(e.data_inizio)}`;
+}
+function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function scriviMem(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* archiviazione non disponibile */ } }
+
+async function rpc(nome, args = {}) {
+  const { data, error } = await sb.rpc(nome, args);
+  if (error) throw new Error(error.message);
+  return data;
+}
+async function tab(q) {
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return data;
+}
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
+}
+// Esegue un'operazione con la rotellina; in caso di errore mostra il messaggio e restituisce undefined
+async function lavora(fn) {
+  const b = $('#busy'); b.hidden = false;
+  try { return await fn(); }
+  catch (e) { console.error(e); toast(e.message || String(e), 6000); }
+  finally { b.hidden = true; }
+}
+function caricaScript(src) {
+  return new Promise((ok, ko) => {
+    if ($$('script').some(s => s.src === src)) return ok();
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => ko(new Error('Impossibile caricare ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- identità ---------- */
+const sociAttivi = () => (S.io?.soci || []).filter(s => s.stato_dispositivo === 'attivo');
+const riconosciuto = () => !!(S.io && (sociAttivi().length || S.io.ospite));
+const inAttesa = () => !!(S.io && S.io.soci.length && !sociAttivi().length);
+const staff = () => !!(S.io && S.io.staff);
+const admin = () => !!(S.io && S.io.staff === 'admin');
+const mioSocio = () => sociAttivi()[0]?.id || null;
+const nomeSaluto = () => sociAttivi().map(s => s.nome).join(' e ') || S.io?.ospite?.nome || '';
+async function aggiornaIo() { S.io = await rpc('isc_io'); S.imp = S.io.impostazioni || {}; }
+function dopoAccesso() {
+  let d = null;
+  try { d = sessionStorage.getItem('isc-dopo'); sessionStorage.removeItem('isc-dopo'); } catch (e) { /* niente */ }
+  location.hash = d || '#/notizie';
+}
+function descrizioneDispositivo() {
+  const u = navigator.userAgent;
+  const so = /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Altro';
+  const br = /SamsungBrowser/.test(u) ? 'Samsung Internet' : /CriOS|Chrome/.test(u) ? 'Chrome' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : 'browser';
+  return so + ' · ' + br;
+}
+
+/* ---------- immagini ---------- */
+async function comprimi(file, lato) {
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) {
+    img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Immagine non leggibile')); i.src = URL.createObjectURL(file); });
+  }
+  const k = Math.min(1, lato / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const webp = await new Promise(ok => c.toBlob(ok, 'image/webp', 0.8));
+  if (webp && webp.type === 'image/webp') return webp;
+  return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+}
+async function caricaImmagine(base, file, lato) {
+  const blob = await comprimi(file, lato);
+  const p = `${base}-${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await sb.storage.from(CFG.bucket).upload(p, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+  if (error) throw new Error('Caricamento immagine: ' + error.message);
+  return p;
+}
+async function togliFile(p) { if (p) await sb.storage.from(CFG.bucket).remove([p]); }
+
+/* ---------- condivisione ---------- */
+function apriWhatsApp(testo) { window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank'); }
+async function copia(testo) {
+  try { await navigator.clipboard.writeText(testo); toast('Testo copiato'); }
+  catch (e) { prompt('Copia il testo:', testo); }
+}
+function testoEvento(e) {
+  const r = [`🥾 *${e.titolo}*`, `📅 ${maiusc(quandoEvento(e))}`];
+  const dove = [e.luogo?.nome, e.ritrovo_testo].filter(Boolean).join(' – ');
+  if (dove) r.push(`📍 Ritrovo: ${dove}`);
+  if (e.posti) r.push(`👥 ${e.posti} posti`);
+  if (e.quota_testo) r.push(`💶 ${e.quota_testo}`);
+  if (e.stato === 'in_arrivo' && e.apertura_iscrizioni) r.push(`Iscrizioni dal ${quando(e.apertura_iscrizioni)}`);
+  r.push('', `Iscriviti qui: ${linkApp('#/evento/' + e.id)}`);
+  return r.join('\n');
+}
+function testoAnnullato(e, motivo) {
+  return `❌ *ANNULLATO*: ${e.titolo}\n📅 ${maiusc(quandoEvento(e))}${motivo ? `\nMotivo: ${motivo}` : ''}\n\n${linkApp('#/notizie')}`;
+}
+
+/* ---------- pezzi di interfaccia ---------- */
+function testata(titolo, o = {}) {
+  return `<header class="top${o.admin ? ' admin' : ''}"><div class="wrap">
+    ${o.indietro ? `<a class="back" href="${o.indietro}">‹ ${esc(o.indietroTesto || 'Indietro')}</a>` : ''}
+    ${o.sopra ? `<p class="sopra">${esc(o.sopra)}</p>` : ''}<h1>${esc(titolo)}</h1></div></header>`;
+}
+function boxApprovazione() {
+  return `<div class="box attesa"><b>Telefono in attesa di conferma</b>Il tuo numero risulta già collegato a un altro telefono, quindi questo va confermato dal coordinatore. Appena approvato potrai iscriverti.</div>`;
+}
+function boxAltroTelefono() {
+  const n = (S.io?.soci || []).reduce((a, s) => a + (s.altri_in_attesa || 0), 0);
+  return n ? `<div class="box err"><b>Il tuo numero è stato usato su un altro telefono</b>Se non sei stato tu, avvisa il coordinatore.</div>` : '';
+}
+function infoPosti(e) {
+  const c = e.conteggi || {};
+  if (e.stato === 'annullato') return ['Annullato', 'rosso'];
+  if (e.stato === 'in_arrivo') return [`In arrivo${e.apertura_iscrizioni ? ' · iscrizioni dal ' + dataBreve(e.apertura_iscrizioni) : ''}`, ''];
+  if (e.posti == null) return [`${c.confermati || 0} iscritti`, ''];
+  if ((c.confermati || 0) >= e.posti) return [`Posti esauriti${c.attesa ? ` · ${c.attesa} in attesa` : ''}`, 'pieno'];
+  return [`${c.confermati || 0} iscritti su ${e.posti} posti`, ''];
+}
+function pillStato(p) {
+  if (p.sospeso) return `<span class="pill att">Ci pensi…</span>`;
+  if (p.stato === 'confermato') return `<span class="pill">Ci sei ✓</span>`;
+  if (p.stato === 'istruttore') return `<span class="pill">Istruttore ✓</span>`;
+  if (p.stato === 'attesa') return `<span class="pill att">${p.posizione}° in attesa</span>`;
+  return '';
+}
+const pieno = e => e.posti != null && (e.conteggi?.confermati || 0) >= e.posti;
+// Pulsante rapido nelle schede in elenco (un solo socio su questo telefono)
+function azioneRapida(e) {
+  if (!riconosciuto()) return '';
+  if (e.stato === 'annullato') return `<span class="pill no">Annullato</span>`;
+  const m = e.miei || [];
+  if (m.length !== 1) {
+    const iscr = m.filter(p => p.stato !== 'non_iscritto').length;
+    return iscr ? `<span class="pill">${iscr} iscritti ✓</span>` : '';
+  }
+  const p = m[0];
+  if (p.stato !== 'non_iscritto') return pillStato(p);
+  if (p.ospite_id && !e.aperto_ospiti) return '';
+  if (e.iscrizioni_aperte) return `<button class="btn piccolo" data-act="ciSono" data-id="${e.id}">${pieno(e) ? 'In attesa' : 'Ci sono'}</button>`;
+  if (e.stato === 'in_arrivo' || (e.apertura_iscrizioni && new Date(e.apertura_iscrizioni) > new Date()))
+    return `<span class="pill no">Apre ${esc(dataBreve(e.apertura_iscrizioni || e.data_inizio))}</span>`;
+  return `<span class="pill no">Chiuse</span>`;
+}
+function cardAllenamento(e) {
+  const [txt, cl] = infoPosti(e);
+  return `<div class="card riga cliccabile" data-act="apri" data-id="${e.id}">
+    <div class="data"><span class="g">${giornoSigla(e.data_inizio)}</span><span class="n">${giornoNum(e.data_inizio)}</span></div>
+    <div class="cresce"><p class="tit">${esc((e.luogo?.nome || e.titolo).replace(/^\[PROVA\]\s*/, ''))} · ${ora(e.data_inizio)}</p>
+      <p class="sub">${esc(e.tipo_attivita || e.titolo)}</p><p class="sub ${cl}">${esc(txt)}</p></div>
+    ${azioneRapida(e)}</div>`;
+}
+function cardUscita(e) {
+  const [txt, cl] = infoPosti(e);
+  const img = e.locandina_path ? `style="background-image:url('${urlFile(e.locandina_path)}')"` : '';
+  return `<div class="card riga cliccabile" data-act="apri" data-id="${e.id}" style="padding:10px">
+    <div class="thumb" ${img}>${e.locandina_path ? '' : 'USCITA'}</div>
+    <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${esc(maiusc(quandoEvento(e)))}</p>
+      ${e.ritrovo_testo || e.luogo ? `<p class="sub">📍 ${esc(e.luogo?.nome || e.ritrovo_testo)}</p>` : ''}
+      <p class="sub ${cl}">${esc(txt)}</p></div>${azioneRapida(e)}</div>`;
+}
+function cardAvviso(a) {
+  return `<div class="card" ${a.in_evidenza ? 'style="border-left:6px solid var(--giallo)"' : ''}>
+    ${a.immagine_path ? `<img src="${urlFile(a.immagine_path)}" alt="" style="width:100%;border-radius:10px;margin-bottom:8px">` : ''}
+    <p class="tit">${esc(a.titolo)}</p>${a.testo ? `<p class="testo">${esc(a.testo)}</p>` : ''}
+    ${a.evento_id ? `<a href="#/evento/${a.evento_id}" class="muted">Vedi l'evento ›</a>` : ''}</div>`;
+}
+
+/* ---------- navigazione ---------- */
+const ICONE = {
+  notizie: '<svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7"/></svg>',
+  allenamenti: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  uscite: '<svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg>',
+  profilo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  admin: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>'
+};
+function disegnaNav(h) {
+  const nav = $('#nav');
+  if (!riconosciuto() && !inAttesa() && !staff()) { nav.hidden = true; return; }
+  const voci = [['#/notizie', 'Notizie', 'notizie']];
+  if (!S.io.ospite || sociAttivi().length) voci.push(['#/allenamenti', 'Allenamenti', 'allenamenti']);
+  voci.push(['#/uscite', 'Uscite', 'uscite'], ['#/profilo', 'Profilo', 'profilo']);
+  if (staff()) voci.push(['#/admin', 'Staff', 'admin']);
+  const attiva = h.startsWith('#/admin') ? '#/admin' : h.startsWith('#/evento') ? null : h;
+  nav.innerHTML = `<div class="in">${voci.map(([href, t, i]) => `<a href="${href}" class="${attiva === href ? 'on' : ''}">${ICONE[i]}${t}</a>`).join('')}</div>`;
+  nav.hidden = false;
+}
+
+const ROTTE = [
+  [/^#\/benvenuto$/, vBenvenuto, { libero: true }],
+  [/^#\/ospite$/, vOspite, { libero: true }],
+  [/^#\/accesso$/, vAccesso, { libero: true }],
+  [/^#\/notizie$/, vNotizie],
+  [/^#\/allenamenti$/, vAllenamenti],
+  [/^#\/uscite$/, vUscite],
+  [/^#\/evento\/([\w-]+)$/, vEvento],
+  [/^#\/profilo$/, vProfilo, { libero: true }],
+  [/^#\/admin$/, aHome, { staff: true }],
+  [/^#\/admin\/settimana$/, aSettimana, { admin: true }],
+  [/^#\/admin\/uscite$/, aUscite, { admin: true }],
+  [/^#\/admin\/evento\/([\w-]+)$/, aEvento, { admin: true }],
+  [/^#\/admin\/iscritti\/([\w-]+)$/, aIscritti, { staff: true }],
+  [/^#\/admin\/avvisi$/, aAvvisi, { admin: true }],
+  [/^#\/admin\/avviso\/([\w-]+)$/, aAvviso, { admin: true }],
+  [/^#\/admin\/soci$/, aSoci, { admin: true }],
+  [/^#\/admin\/socio\/([\w-]+)$/, aSocio, { admin: true }],
+  [/^#\/admin\/importa$/, aImporta, { admin: true }],
+  [/^#\/admin\/telefoni$/, aTelefoni, { admin: true }],
+  [/^#\/admin\/modelli$/, aModelli, { admin: true }],
+  [/^#\/admin\/modello\/([\w-]+)$/, aModello, { admin: true }],
+  [/^#\/admin\/luoghi$/, aLuoghi, { admin: true }],
+  [/^#\/admin\/luogo\/([\w-]+)$/, aLuogo, { admin: true }],
+  [/^#\/admin\/impostazioni$/, aImpostazioni, { admin: true }]
+];
+
+async function route() {
+  const h = location.hash || '#/notizie';
+  for (const [re, fn, opt = {}] of ROTTE) {
+    const m = h.match(re);
+    if (!m) continue;
+    if (!opt.libero && !riconosciuto() && !inAttesa() && !staff()) {
+      try { sessionStorage.setItem('isc-dopo', h); } catch (e) { /* niente */ }
+      location.hash = '#/benvenuto'; return;
+    }
+    if (opt.staff && !staff()) { location.hash = '#/accesso'; return; }
+    if (opt.admin && !admin()) { location.hash = staff() ? '#/admin' : '#/accesso'; return; }
+    const id = ++S.n;
+    disegnaNav(h);
+    try {
+      const out = await fn(...m.slice(1));
+      if (id !== S.n) return;                       // nel frattempo si è cambiata pagina
+      app.innerHTML = typeof out === 'string' ? out : out.html;
+      window.scrollTo(0, 0);
+      if (out && out.dopo) out.dopo();
+    } catch (e) {
+      console.error(e);
+      if (id !== S.n) return;
+      app.innerHTML = `<div class="wrap sez"><div class="box err"><b>Qualcosa non ha funzionato</b>${esc(e.message)}</div>
+        <button class="btn sec" data-act="ricarica">Riprova</button></div>`;
+    }
+    return;
+  }
+  location.hash = riconosciuto() || inAttesa() ? '#/notizie' : '#/benvenuto';
+}
+const ridisegna = () => route();
+
+/* =====================================================================
+   SOCI: primo accesso
+   ===================================================================== */
+async function vBenvenuto() {
+  const ospiti = S.imp.ospiti_ammessi !== false;
+  return `<header class="top" style="padding-top:calc(48px + env(safe-area-inset-top));padding-bottom:32px"><div class="wrap">
+      <p class="sopra" style="letter-spacing:2px;font-weight:800;color:#BFE3F5">SILE WALKING ASD</p>
+      <h1 style="font-size:32px">Iscrizioni allenamenti e uscite</h1>
+      <p style="margin:10px 0 0;color:#DCEFF9">Ti riconosciamo una volta sola: poi basta un tocco per iscriverti.</p></div></header>
+    <div class="wrap sez">
+      ${inAttesa() ? boxApprovazione() : ''}
+      ${riconosciuto() ? `<div class="box info"><b>Questo telefono è già collegato</b>Puoi collegare un'altra persona che usa lo stesso numero, oppure <a href="#/notizie">tornare alle notizie</a>.</div>` : ''}
+      <form data-form="cerca">
+        <label class="l" for="tel" style="font-size:15px">Il tuo numero di telefono</label>
+        <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="333 123 4567" required style="font-size:20px;padding:14px 16px">
+        <p class="muted" style="margin:6px 0 14px">Lo cerchiamo nell'elenco dei soci. Non serve password.</p>
+        <button class="btn pieno" style="font-size:18px">Cerca il mio nome</button>
+      </form>
+      <div id="trovati"></div>
+      <p class="muted" style="margin-top:28px">Non sei socio? ${ospiti ? `<a href="#/ospite">Entra come ospite</a> per iscriverti alle uscite aperte. ` : ''}Il numero si usa solo per le iscrizioni dell'associazione.</p>
+      <p class="muted"><a href="#/accesso">Accesso coordinatori</a></p>
+    </div>`;
+}
+MODULI.cerca = async f => {
+  const tel = f.tel.value;
+  const r = await lavora(() => rpc('isc_cerca_socio', { p_telefono: tel }));
+  if (!r) return;
+  const box = $('#trovati');
+  if (!r.length) {
+    box.innerHTML = `<div class="box attesa"><b>Numero non trovato</b>Controlla di averlo scritto bene. Se hai cambiato numero o non risulti, avvisa il coordinatore.</div>`;
+    return;
+  }
+  S.tel = tel;
+  box.innerHTML = `<form data-form="collega" class="stack" style="margin-top:16px">
+    ${r.length > 1 ? '<p class="muted" style="margin:0">Questo numero è usato da più soci: spunta chi usa questo telefono (anche tutti).</p>' : ''}
+    ${r.map(s => `<label class="card riga cliccabile" style="margin:0;border:2px solid var(--blu2)">
+        <input type="checkbox" name="s" value="${esc(s.id)}" ${r.length === 1 ? 'checked' : ''}>
+        <div class="avatar">${esc(s.iniziali)}</div>
+        <div class="cresce"><p class="tit">${esc(s.nome)}</p><p class="sub">Socio ${esc(s.stagione || '')} · trovato ✓</p></div></label>`).join('')}
+    <button class="btn pieno" style="font-size:18px">Sono io, entra</button></form>`;
+};
+MODULI.collega = async f => {
+  const ids = $$('input[name=s]:checked', f).map(i => i.value);
+  if (!ids.length) return toast('Spunta il tuo nome');
+  const io = await lavora(() => rpc('isc_collega_dispositivo', { p_telefono: S.tel, p_soci: ids, p_descrizione: descrizioneDispositivo() }));
+  if (!io) return;
+  S.io = io; S.imp = io.impostazioni || {};
+  if (riconosciuto()) { toast('Benvenuto, ' + nomeSaluto() + '!'); dopoAccesso(); }
+  else ridisegna();
+};
+
+async function vOspite() {
+  return testata('Entra come ospite', { indietro: '#/benvenuto' }) + `<div class="wrap sez">
+    <p>Gli ospiti possono iscriversi alle uscite aperte agli ospiti. Il coordinatore potrà contattarti a questo numero.</p>
+    <form data-form="ospite">
+      <label class="l">Nome</label><input name="nome" required autocomplete="given-name">
+      <label class="l">Cognome</label><input name="cognome" required autocomplete="family-name">
+      <label class="l">Telefono</label><input name="tel" type="tel" inputmode="tel" required autocomplete="tel">
+      <p class="muted">Usiamo nome e telefono solo per organizzare le uscite. Li cancelliamo dopo 12 mesi senza partecipazioni.</p>
+      <button class="btn pieno">Entra</button>
+    </form></div>`;
+}
+MODULI.ospite = async f => {
+  const io = await lavora(() => rpc('isc_registra_ospite', { p_nome: f.nome.value, p_cognome: f.cognome.value, p_telefono: f.tel.value }));
+  if (!io) return;
+  S.io = io; S.imp = io.impostazioni || {};
+  location.hash = '#/uscite';
+};
+
+/* =====================================================================
+   SOCI: notizie, allenamenti, uscite, scheda evento, profilo
+   ===================================================================== */
+async function caricaLuoghi(forza) {
+  if (!S.luoghi || forza) S.luoghi = await tab(sb.from('isc_luoghi').select('*').order('ordine').order('nome'));
+  return S.luoghi;
+}
+
+async function vNotizie() {
+  const [b, luoghi] = await Promise.all([rpc('isc_bacheca'), caricaLuoghi()]);
+  const imp = S.imp;
+  const evid = b.avvisi.filter(a => a.categoria === 'avviso' && a.in_evidenza);
+  const altri = b.avvisi.filter(a => a.categoria === 'avviso' && !a.in_evidenza);
+  const info = b.avvisi.filter(a => a.categoria === 'info_utile');
+  const nome = nomeSaluto();
+  return testata('Notizie', { sopra: nome ? 'Ciao, ' + nome : 'Sile Walking' }) + `<div class="wrap sez">
+    ${inAttesa() ? boxApprovazione() : ''}${boxAltroTelefono()}
+    ${evid.map(cardAvviso).join('')}
+    <p class="etich">Prossime uscite</p>
+    ${b.uscite.length ? b.uscite.map(cardUscita).join('') : '<p class="muted">Nessuna uscita in programma per ora.</p>'}
+    ${altri.length ? `<p class="etich">Avvisi</p>${altri.map(cardAvviso).join('')}` : ''}
+    <p class="etich">Informazioni utili</p>
+    ${info.map(cardAvviso).join('')}
+    ${imp.testo_regole ? `<div class="card"><p class="tit">Regole del gruppo</p><p class="testo">${esc(imp.testo_regole)}</p></div>` : ''}
+    ${luoghi.filter(l => l.attivo).length ? `<div class="card"><p class="tit">Luoghi di ritrovo</p>
+      ${luoghi.filter(l => l.attivo).map(l => `<p style="margin:8px 0"><a href="${mappa(l)}" target="_blank" rel="noopener">📍 ${esc(l.nome)}</a>${l.indirizzo ? `<br><span class="muted">${esc(l.indirizzo)}</span>` : ''}</p>`).join('')}</div>` : ''}
+    ${imp.contatti ? `<div class="card"><p class="tit">Contatti</p><p class="testo">${esc(imp.contatti)}</p></div>` : ''}
+  </div>`;
+}
+
+async function vAllenamenti() {
+  const t = oggi();
+  const lista = (await rpc('isc_elenco_eventi', { p_dal: t, p_al: piuGiorni(t, 13) })).filter(e => e.tipo === 'allenamento');
+  let html = testata('Allenamenti', { sopra: nomeSaluto() ? 'Ciao, ' + nomeSaluto() : '' }) + '<div class="wrap sez">';
+  if (inAttesa()) html += boxApprovazione();
+  if (!lista.length) html += '<div class="vuoto">Nessun allenamento pubblicato per ora.<br>Di solito la settimana esce qualche giorno prima.</div>';
+  let giorno = '';
+  for (const e of lista) {
+    const g = giornoIso(e.data_inizio);
+    if (g !== giorno) { giorno = g; html += `<p class="etich">${esc(dataLunga(e.data_inizio))}</p>`; }
+    html += cardAllenamento(e);
+  }
+  return html + '</div>';
+}
+
+async function vUscite() {
+  const lista = (await rpc('isc_elenco_eventi', { p_dal: oggi() })).filter(e => e.tipo === 'uscita');
+  return testata('Uscite', { sopra: 'Domenicali e di più giorni' }) + `<div class="wrap sez">
+    ${inAttesa() ? boxApprovazione() : ''}
+    ${lista.length ? lista.map(cardUscita).join('') : '<div class="vuoto">Nessuna uscita in programma per ora.</div>'}</div>`;
+}
+
+// Pulsanti e stato per ogni persona di questo telefono
+function blocchiPersona(e) {
+  if (!riconosciuto()) {
+    if (inAttesa()) return boxApprovazione();
+    return `<a class="btn pieno" href="#/benvenuto">Fatti riconoscere per iscriverti</a>`;
+  }
+  if (e.stato === 'annullato') return '';
+  if (e.stato === 'in_arrivo') return `<div class="box info"><b>Iscrizioni non ancora aperte</b>${e.apertura_iscrizioni ? 'Aprono ' + esc(quando(e.apertura_iscrizioni)) + '.' : 'Le date arriveranno a breve.'}</div>`;
+  const piu = e.miei.length > 1;
+  return e.miei.map(p => {
+    const chi = p.socio_id ? `data-socio="${p.socio_id}"` : '';
+    const nome = piu ? `<p class="tit" style="margin-top:12px">${esc(p.nome)}</p>` : '';
+    if (p.stato === 'non_iscritto') {
+      if (p.ospite_id && !e.aperto_ospiti) return nome + `<div class="box info">Questo evento è riservato ai soci.</div>`;
+      if (!e.iscrizioni_aperte) {
+        const futura = e.apertura_iscrizioni && new Date(e.apertura_iscrizioni) > new Date();
+        return nome + `<div class="box info">${futura ? 'Le iscrizioni aprono ' + esc(quando(e.apertura_iscrizioni)) + '.' : 'Le iscrizioni sono chiuse.'}</div>`;
+      }
+      const sel = p.istruttore ? `<label class="l">Partecipo come</label>
+        <select id="ruolo-${p.socio_id}"><option value="camminatore">Camminatore</option><option value="istruttore">Istruttore / accompagnatore</option></select>` : '';
+      return nome + sel + `<button class="btn pieno" style="margin-top:10px;font-size:18px" data-act="ciSono" data-id="${e.id}" ${chi} ${p.istruttore ? `data-rsel="ruolo-${p.socio_id}"` : ''}>${pieno(e) ? "Mettimi in lista d'attesa" : 'Ci sono'}</button>`;
+    }
+    let box;
+    if (p.sospeso) box = `<div class="box attesa"><b>Ci stai pensando</b>Il posto resta tuo fino a ${esc(quando(p.sospesa_fino_il))}. Poi, se non confermi, ti cancelli da solo.</div>`;
+    else if (p.stato === 'confermato') box = `<div class="box ok"><b>Ci sei ✓</b>Il tuo posto è confermato.</div>`;
+    else if (p.stato === 'istruttore') box = `<div class="box ok"><b>Iscritto come istruttore/accompagnatore ✓</b></div>`;
+    else box = `<div class="box attesa"><b>Sei ${p.posizione}° in lista d'attesa</b>Se si libera un posto entri in automatico.</div>`;
+    const bottoni = [];
+    if (p.sospeso) bottoni.push(`<button class="btn" data-act="ciSonoDiNuovo" data-id="${e.id}" ${chi}>Ci sono</button>`);
+    else if (e.ripensamento_attivo && e.iscrizioni_aperte) bottoni.push(`<button class="btn sec" data-act="ciPenso" data-id="${e.id}" ${chi}>Ci sto pensando</button>`);
+    bottoni.push(`<button class="btn rosso" data-act="miCancello" data-id="${e.id}" data-tipo="${e.tipo}" ${chi}>Mi cancello</button>`);
+    return nome + box + `<div class="due">${bottoni.join('')}</div>`;
+  }).join('');
+}
+
+async function vEvento(id) {
+  const [e, part] = await Promise.all([rpc('isc_evento', { p_evento: id }), rpc('isc_partecipanti', { p_evento: id }).catch(() => [])]);
+  S.evento = e;
+  const c = e.conteggi;
+  const indietro = e.tipo === 'uscita' ? '#/uscite' : '#/allenamenti';
+  const testa = e.locandina_path
+    ? `<div style="position:relative;background:#0b2f47"><a class="back" href="${indietro}" style="position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;background:rgba(0,0,0,.55);color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:800">‹ Indietro</a>
+       <a href="${urlFile(e.locandina_path)}" target="_blank" rel="noopener"><img class="locandina" src="${urlFile(e.locandina_path)}" alt="Locandina"></a></div>`
+    : `<header class="top"><div class="wrap"><a class="back" href="${indietro}">‹ Indietro</a><p class="sopra">${e.tipo === 'uscita' ? 'USCITA' : 'ALLENAMENTO'}</p></div></header>`;
+  const dove = e.luogo || e.ritrovo_testo;
+  const conf = part.filter(p => p.stato === 'confermato'), att = part.filter(p => p.stato === 'attesa'), ist = part.filter(p => p.stato === 'istruttore');
+  const chipP = p => `<span class="chip ${p.sospeso ? 'pens' : p.stato === 'attesa' ? 'att' : p.ospite ? 'osp' : ''}" ${p.sospeso ? 'title="ci sta pensando"' : ''}>${p.stato === 'attesa' ? p.posizione + '. ' : ''}${esc(p.nome)}${p.ospite ? ' (ospite)' : ''}${p.sospeso ? ' 🤔' : ''}</span>`;
+  const perc = e.posti ? Math.min(100, Math.round(100 * c.confermati / e.posti)) : 0;
+  return testa + `<div class="wrap sez">
+    <h1 style="font-size:24px;line-height:1.15">${esc(e.titolo)}</h1>
+    <p class="sub" style="font-size:15px">${esc(maiusc(quandoEvento(e)))}</p>
+    ${dove ? `<p style="margin:8px 0">📍 ${esc([e.luogo?.nome, e.ritrovo_testo].filter(Boolean).join(' – '))}
+      ${e.luogo ? `<br><a href="${mappa(e.luogo)}" target="_blank" rel="noopener">Apri in Google Maps</a>` : ''}</p>` : ''}
+    ${e.stato === 'annullato' ? `<div class="box err"><b>Annullato</b>${esc(e.motivo_annullamento || '')}</div>` : ''}
+    ${e.stato !== 'annullato' && e.stato !== 'in_arrivo' ? `<div style="margin:12px 0">
+      <div style="display:flex;justify-content:space-between;font-size:14px"><b>${e.posti != null ? `${c.confermati} su ${e.posti} posti occupati` : `${c.confermati} iscritti`}</b>
+      <span class="muted">${c.attesa ? c.attesa + ' in attesa' : ''}</span></div>
+      ${e.posti ? `<div class="barra"><i style="width:${perc}%"></i></div>` : ''}
+      ${c.in_sospeso ? `<p class="muted" style="margin:6px 0 0">${c.in_sospeso === 1 ? '1 posto in sospeso' : c.in_sospeso + ' posti in sospeso'} fino a ${esc(quando(c.sospeso_fino_min))}: potrebbe liberarsi.</p>` : ''}
+      ${e.iscrizioni_aperte && e.chiusura_iscrizioni ? `<p class="muted" style="margin:6px 0 0">Iscrizioni fino a ${esc(quando(e.chiusura_iscrizioni))}</p>` : ''}
+    </div>` : ''}
+    ${blocchiPersona(e)}
+    ${e.quota_testo ? `<p><b>Quota:</b> ${esc(e.quota_testo)}</p>` : ''}
+    ${e.istruttore ? `<p class="muted">Referente: ${esc(e.istruttore)}</p>` : ''}
+    ${e.descrizione ? `<p class="etich">Informazioni</p><p class="testo">${esc(e.descrizione)}</p>` : ''}
+    ${e.giorni.length ? `<p class="etich">Programma</p>${e.giorni.map(g => `<div class="card giorno-prog">
+      <p class="tit">${esc(g.titolo || dataLunga(g.giorno + 'T12:00:00'))}${g.titolo ? ` <span class="muted">· ${esc(dataBreve(g.giorno + 'T12:00:00'))}</span>` : ''}</p>
+      ${g.orari ? `<p>🕗 ${esc(g.orari)}</p>` : ''}${g.percorso ? `<p>🥾 ${esc(g.percorso)}</p>` : ''}
+      ${g.km || g.dislivello_m ? `<p>📏 ${g.km ? esc(g.km) + ' km' : ''}${g.km && g.dislivello_m ? ' · ' : ''}${g.dislivello_m ? '↗ ' + esc(g.dislivello_m) + ' m' : ''}</p>` : ''}
+      ${g.pranzo ? `<p>🍝 ${esc(g.pranzo)}</p>` : ''}${g.cosa_portare ? `<p>🎒 ${esc(g.cosa_portare)}</p>` : ''}
+      ${g.note ? `<p class="testo">${esc(g.note)}</p>` : ''}</div>`).join('')}` : ''}
+    ${e.foto.length ? `<p class="etich">Foto</p><div class="galleria">${e.foto.map(f => `<a href="${urlFile(f.path)}" target="_blank" rel="noopener"><img src="${urlFile(f.path)}" alt="${esc(f.didascalia || '')}" loading="lazy"></a>`).join('')}</div>` : ''}
+    ${part.length ? `<p class="etich">Partecipanti</p>
+      ${ist.length ? `<p class="muted" style="margin:0 0 4px">Istruttori</p><div>${ist.map(p => `<span class="chip ist">${esc(p.nome)}</span>`).join('')}</div>` : ''}
+      ${conf.length ? `<p class="muted" style="margin:6px 0 4px">Confermati (${conf.length})</p><div>${conf.map(chipP).join('')}</div>` : ''}
+      ${att.length ? `<p class="muted" style="margin:6px 0 4px">In lista d'attesa (${att.length})</p><div>${att.map(chipP).join('')}</div>` : ''}` : ''}
+    <div class="stack" style="margin-top:20px">
+      ${e.stato !== 'bozza' ? `<button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>` : ''}
+      ${staff() ? `<a class="btn sec pieno" href="#/admin/iscritti/${e.id}">Gestisci iscritti</a>` : ''}
+    </div></div>`;
+}
+
+async function eseguiIscrizione(id, socio, ruolo, sposta) {
+  const b = $('#busy'); b.hidden = false;
+  try {
+    const r = await rpc('isc_iscriviti', { p_evento: id, p_ruolo: ruolo || 'camminatore', p_socio: socio || null, p_sposta: !!sposta });
+    toast(r.stato === 'confermato' ? 'Ci sei! ✓' : r.stato === 'attesa' ? `Sei ${r.posizione}° in lista d'attesa` : 'Iscrizione registrata');
+  } catch (e) {
+    const m = e.message || '';
+    if (m.startsWith('ALTERNATIVO:')) {
+      b.hidden = true;
+      if (confirm(`Sei già iscritto a "${m.slice(12)}" alla stessa ora.\nVuoi spostarti qui?`)) return eseguiIscrizione(id, socio, ruolo, true);
+      return;
+    }
+    toast(m, 6000);
+  } finally { b.hidden = true; }
+  ridisegna();
+}
+AZ.ciSono = el => {
+  const ruolo = el.dataset.rsel ? $('#' + el.dataset.rsel)?.value : 'camminatore';
+  eseguiIscrizione(el.dataset.id, el.dataset.socio, ruolo, false);
+};
+AZ.miCancello = async el => {
+  const msg = el.dataset.tipo === 'uscita'
+    ? 'Ti cancelli dall\'uscita?\nIl posto passa subito a chi è in attesa.'
+    : 'Ti cancelli?\nIl posto passa subito a chi è in attesa.';
+  if (!confirm(msg)) return;
+  const r = await lavora(() => rpc('isc_mi_cancello', { p_evento: el.dataset.id, p_socio: el.dataset.socio || null }));
+  if (r) { toast('Cancellazione fatta'); ridisegna(); }
+};
+AZ.ciPenso = async el => {
+  const r = await lavora(() => rpc('isc_ci_sto_pensando', { p_evento: el.dataset.id, p_socio: el.dataset.socio || null }));
+  if (r) { toast('Il posto resta tuo fino a ' + quando(r.sospesa_fino_il), 5000); ridisegna(); }
+};
+AZ.ciSonoDiNuovo = async el => {
+  const r = await lavora(() => rpc('isc_ci_sono', { p_evento: el.dataset.id, p_socio: el.dataset.socio || null }));
+  if (r) { toast('Perfetto, ci sei ✓'); ridisegna(); }
+};
+AZ.apri = el => { location.hash = '#/evento/' + el.dataset.id; };
+AZ.condividiEvento = () => apriWhatsApp(testoEvento(S.evento));
+AZ.ricarica = () => location.reload();
+
+async function vProfilo() {
+  const imp = S.imp;
+  const anonimo = S.io.anonimo;
+  let email = '';
+  if (!anonimo) { const { data } = await sb.auth.getUser(); email = data?.user?.email || ''; }
+  const soci = S.io.soci;
+  return testata('Profilo') + `<div class="wrap sez">
+    ${boxAltroTelefono()}
+    ${soci.length ? `<p class="etich">Questo telefono è collegato a</p>${soci.map(s => `<div class="card riga">
+        <div class="avatar">${esc((s.nome[0] || '') + (s.cognome[0] || ''))}</div>
+        <div class="cresce"><p class="tit">${esc(s.nome)} ${esc(s.cognome)}</p>
+        <p class="sub">${s.ruolo === 'istruttore' ? 'Istruttore' : 'Socio'} ${esc(s.stagione || '')}${s.stato_dispositivo === 'in_attesa' ? ' · <b>in attesa di conferma</b>' : ''}</p></div></div>`).join('')}` : ''}
+    ${S.io.ospite ? `<div class="card"><p class="tit">${esc(S.io.ospite.nome)} ${esc(S.io.ospite.cognome)}</p><p class="sub">Ospite</p></div>` : ''}
+    ${!soci.length && !S.io.ospite ? `<a class="btn pieno" href="#/benvenuto">Fatti riconoscere</a>` : ''}
+    <div class="stack" style="margin-top:8px">
+      ${soci.length ? `<a class="btn sec pieno" href="#/benvenuto">Collega un'altra persona con questo telefono</a>` : ''}
+      ${soci.length || S.io.ospite ? `<button class="btn rosso pieno" data-act="scollega">Scollega questo telefono</button>` : ''}
+    </div>
+    <p class="etich">Coordinatori e istruttori</p>
+    <div class="card">${anonimo
+      ? `<p style="margin:0 0 10px">Accesso riservato allo staff.</p><a class="btn sec pieno" href="#/accesso">Accesso coordinatori</a>`
+      : `<p style="margin:0 0 10px">Sei entrato come <b>${esc(email)}</b>${staff() ? ` (${S.io.staff === 'admin' ? 'amministratore' : 'istruttore'})` : ''}.</p>
+         ${staff() ? `<a class="btn pieno" href="#/admin">Area coordinatore</a>` : ''}
+         <button class="btn rosso pieno" style="margin-top:10px" data-act="esci">Esci dall'account</button>`}</div>
+    <p class="etich">Aggiungi alla schermata Home</p>
+    <div class="card"><p style="margin:0"><b>Android (Chrome):</b> menu ⋮ → <i>Aggiungi a schermata Home</i>.<br>
+      <b>iPhone (Safari):</b> tasto Condividi → <i>Aggiungi alla schermata Home</i>.</p>
+      <p class="muted" style="margin:8px 0 0">Così l'app si apre con un tocco, come le altre.</p></div>
+    ${imp.testo_regole ? `<p class="etich">Regole del gruppo</p><div class="card"><p class="testo" style="margin:0">${esc(imp.testo_regole)}</p></div>` : ''}
+    ${imp.testo_privacy ? `<p class="etich">Privacy</p><div class="card"><p class="testo" style="margin:0">${esc(imp.testo_privacy)}</p></div>` : ''}
+    <p class="muted" style="text-align:center;margin-top:24px">Sile Walking · ASD Albaredo Insieme · versione ${CFG.versione}</p>
+  </div>`;
+}
+AZ.scollega = async () => {
+  if (!confirm('Scollegare questo telefono?\nPer iscriverti dovrai riscrivere il tuo numero.')) return;
+  const io = await lavora(() => rpc('isc_scollega'));
+  if (!io) return;
+  S.io = io; location.hash = '#/benvenuto';
+};
+
+/* ---------- accesso staff ---------- */
+async function vAccesso() {
+  if (!S.io.anonimo) {
+    if (staff()) { location.hash = '#/admin'; return ''; }
+    return testata('Accesso coordinatori', { indietro: '#/profilo' }) + `<div class="wrap sez">
+      <div class="box attesa"><b>Non risulti nello staff</b>Hai fatto l'accesso, ma non sei abilitato. Chiedi all'amministratore di aggiungerti allo staff.</div>
+      <button class="btn rosso pieno" data-act="esci">Esci dall'account</button></div>`;
+  }
+  return testata('Accesso coordinatori', { indietro: riconosciuto() ? '#/profilo' : '#/benvenuto' }) + `<div class="wrap sez">
+    <div class="card"><p class="tit">Ho già il mio accesso</p>
+      <form data-form="login">
+        <label class="l">Email</label><input name="email" type="email" autocomplete="username" required>
+        <label class="l">Password</label><input name="pw" type="password" autocomplete="current-password" required>
+        <button class="btn pieno" style="margin-top:14px">Entra</button></form></div>
+    <div class="card"><p class="tit">Primo accesso dello staff</p>
+      ${riconosciuto() && sociAttivi().length ? `<p class="muted">Crea email e password per ${esc(nomeSaluto())}. Ti serviranno per entrare nell'area coordinatore, anche da altri dispositivi.</p>
+      <form data-form="creaAccesso">
+        <label class="l">Email</label><input name="email" type="email" autocomplete="username" required>
+        <label class="l">Password (almeno 8 caratteri)</label><input name="pw" type="password" minlength="8" autocomplete="new-password" required>
+        <label class="l">Ripeti la password</label><input name="pw2" type="password" minlength="8" autocomplete="new-password" required>
+        <button class="btn sec pieno" style="margin-top:14px">Crea il mio accesso</button></form>`
+      : `<p class="muted" style="margin-bottom:0">Prima <a href="#/benvenuto">fatti riconoscere col tuo numero</a>, poi torna qui per creare email e password.</p>`}</div>
+  </div>`;
+}
+MODULI.login = async f => {
+  const ok = await lavora(async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Email o password non corrette' : error.message);
+    await aggiornaIo(); return true;
+  });
+  if (!ok) return;
+  if (staff()) location.hash = '#/admin';
+  else if (!riconosciuto()) { toast('Accesso fatto: ora fatti riconoscere col tuo numero', 5000); location.hash = '#/benvenuto'; }
+  else ridisegna();
+};
+MODULI.creaAccesso = async f => {
+  if (f.pw.value !== f.pw2.value) return toast('Le due password non coincidono');
+  const ok = await lavora(async () => {
+    let r = await sb.auth.updateUser({ email: f.email.value.trim() });
+    if (r.error) throw new Error(r.error.message);
+    r = await sb.auth.updateUser({ password: f.pw.value });
+    if (r.error) throw new Error(r.error.message);
+    await sb.auth.refreshSession();
+    await aggiornaIo(); return true;
+  });
+  if (!ok) return;
+  toast('Accesso creato ✓');
+  location.hash = staff() ? '#/admin' : '#/accesso';
+};
+AZ.esci = async () => {
+  if (!confirm('Uscire dall\'account?\nSu questo telefono dovrai farti riconoscere di nuovo.')) return;
+  await lavora(async () => {
+    await sb.auth.signOut();
+    const { error } = await sb.auth.signInAnonymously();
+    if (error) throw new Error(error.message);
+    await aggiornaIo();
+  });
+  location.hash = '#/benvenuto';
+};
+
+/* =====================================================================
+   STAFF: area coordinatore
+   ===================================================================== */
+const sopraStaff = () => `${nomeSaluto()} · ${admin() ? 'amministratore' : 'istruttore'}`;
+
+async function aHome() {
+  const t = oggi();
+  const [eventi, attesa] = await Promise.all([
+    rpc('isc_elenco_eventi', { p_dal: t, p_al: piuGiorni(t, 20) }),
+    admin() ? sb.from('isc_dispositivi').select('id', { count: 'exact', head: true }).eq('stato', 'in_attesa') : { count: 0 }
+  ]);
+  const nAtt = attesa.count || 0;
+  const tile = (href, t1, t2, badge) => `<a class="tile" href="${href}">${badge ? `<span class="n">${badge}</span>` : ''}<span>${t1}</span><small>${t2}</small></a>`;
+  return testata('Area coordinatore', { admin: true, sopra: sopraStaff() }) + `<div class="wrap sez">
+    ${admin() ? `<div class="tiles">
+      ${tile('#/admin/settimana', 'Programma la settimana', 'Spunta e pubblica gli allenamenti')}
+      ${tile('#/admin/uscite', 'Uscite', 'Crea e modifica, locandina e programma')}
+      ${tile('#/admin/avvisi', 'Bacheca', 'Avvisi e informazioni utili')}
+      ${tile('#/admin/soci', 'Soci', 'Elenco, importa ed esporta')}
+      ${tile('#/admin/telefoni', 'Telefoni', nAtt ? 'Da approvare' : 'Collegamenti dei soci', nAtt)}
+      ${tile('#/admin/modelli', 'Modelli', 'Allenamenti ricorrenti')}
+      ${tile('#/admin/luoghi', 'Luoghi', 'Ritrovi e Google Maps')}
+      ${tile('#/admin/impostazioni', 'Impostazioni', 'Regole, testi e staff')}
+    </div>` : ''}
+    <p class="etich">Prossimi eventi</p>
+    ${eventi.length ? eventi.map(e => {
+      const c = e.conteggi;
+      return `<a class="card riga" href="#/admin/iscritti/${e.id}">
+        <div class="data"><span class="g">${giornoSigla(e.data_inizio)}</span><span class="n">${giornoNum(e.data_inizio)}</span></div>
+        <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${ora(e.data_inizio)}${e.luogo ? ' · ' + esc(e.luogo.nome) : ''}</p>
+        <p class="sub ${e.stato === 'annullato' ? 'rosso' : ''}">${e.stato === 'annullato' ? 'Annullato' : e.stato === 'in_arrivo' ? 'In arrivo' :
+          `${c.confermati}${e.posti != null ? '/' + e.posti : ''} confermati${c.attesa ? ' · ' + c.attesa + ' in attesa' : ''}${c.istruttori ? ' · ' + c.istruttori + ' istr.' : ''}`}</p></div></a>`;
+    }).join('') : '<p class="muted">Nessun evento nei prossimi giorni.</p>'}
+  </div>`;
+}
+
+/* ---------- programma la settimana ---------- */
+async function aSettimana() {
+  if (!S.settLun) S.settLun = lunediDi(piuGiorni(oggi(), 7));
+  const lun = S.settLun;
+  const [righe, luoghi] = await Promise.all([rpc('isc_anteprima_settimana', { p_lunedi: lun }), caricaLuoghi()]);
+  const dom = piuGiorni(lun, 6);
+  const titoloSett = `${fmt(lun + 'T12:00:00', { day: 'numeric', month: 'long' })} – ${fmt(dom + 'T12:00:00', { day: 'numeric', month: 'long' })}`;
+  const daPubbl = righe.filter(r => !r.evento_id), pubbl = righe.filter(r => r.evento_id);
+  const optLuoghi = sel => `<option value="">—</option>` + luoghi.filter(l => l.attivo || l.id === sel).map(l => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${esc(l.nome)}</option>`).join('');
+  return testata('Programma la settimana', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <div class="card sett"><button class="btn sec piccolo" data-act="settSposta" data-n="-7">‹</button><b>${esc(titoloSett)}</b><button class="btn sec piccolo" data-act="settSposta" data-n="7">›</button></div>
+    ${!righe.length ? `<div class="box info"><b>Nessun modello</b>Crea prima gli allenamenti ricorrenti in <a href="#/admin/modelli">Modelli</a>.</div>` : ''}
+    ${daPubbl.length ? `<form data-form="pubblicaSett">
+      <p class="muted">Togli la spunta agli allenamenti che non si fanno. Tocca "Cambia per questa data" per modificare ora, posti o ritrovo solo per questa volta.</p>
+      ${daPubbl.map(r => `<div class="card">
+        <label class="check" style="margin:0"><input type="checkbox" name="m" value="${r.modello_id}" ${r.spuntato ? 'checked' : ''}>
+          <span><b>${esc(dataBreve(r.data + 'T12:00:00'))} · ${esc(r.ora_inizio)}</b> — ${esc(r.nome)}<br>
+          <span class="muted">${esc(r.luogo || 'luogo da definire')} · ${r.posti != null ? r.posti + ' posti' : 'posti illimitati'}${r.gruppo_alternativo ? ' · in alternativa a un altro' : ''}<br>
+          ${r.apertura ? 'apre ' + esc(quando(r.apertura)) + ' · ' : 'apre alla pubblicazione · '}chiude ${esc(quando(r.chiusura))}</span></span></label>
+        <details><summary>Cambia per questa data</summary>
+          <div class="due"><div><label class="l">Ora</label><input type="time" name="ora_${r.modello_id}" value="${esc(r.ora_inizio)}" data-orig="${esc(r.ora_inizio)}"></div>
+          <div><label class="l">Posti</label><input type="number" min="0" name="posti_${r.modello_id}" value="${r.posti ?? ''}" data-orig="${r.posti ?? ''}" placeholder="illimitati"></div></div>
+          <label class="l">Luogo</label><select name="luogo_${r.modello_id}" data-orig="${r.luogo_id || ''}">${optLuoghi(r.luogo_id)}</select>
+          <label class="l">Ritrovo (testo libero)</label><input name="rit_${r.modello_id}" placeholder="es. parcheggio della chiesa">
+        </details></div>`).join('')}
+      <button class="btn pieno" style="font-size:18px">Pubblica settimana</button></form>` : righe.length ? '<div class="box ok"><b>Settimana già pubblicata ✓</b></div>' : ''}
+    ${pubbl.length ? `<p class="etich">Già pubblicati</p>${pubbl.map(r => `<div class="card riga">
+        <div class="cresce"><p class="tit">${esc(dataBreve(r.data + 'T12:00:00'))} · ${esc(r.nome)}</p><p class="sub">✓ ${r.evento_stato === 'annullato' ? 'annullato' : 'pubblicato'}</p></div>
+        <a class="btn sec piccolo" href="#/admin/iscritti/${r.evento_id}">Iscritti</a><a class="btn sec piccolo" href="#/admin/evento/${r.evento_id}">Modifica</a></div>`).join('')}
+      <button class="btn verde pieno" data-act="condividiSettimana">Condividi la settimana su WhatsApp</button>` : ''}
+  </div>`;
+}
+AZ.settSposta = el => { S.settLun = piuGiorni(S.settLun, +el.dataset.n); ridisegna(); };
+MODULI.pubblicaSett = async f => {
+  const scelte = $$('input[name=m]:checked', f).map(i => {
+    const id = i.value, o = { modello_id: id };
+    const ora = f.elements['ora_' + id], posti = f.elements['posti_' + id], luogo = f.elements['luogo_' + id], rit = f.elements['rit_' + id];
+    if (ora.value && ora.value !== ora.dataset.orig) o.ora_inizio = ora.value;
+    if (posti.value !== posti.dataset.orig) o.posti = posti.value === '' ? null : +posti.value;
+    if (luogo.value !== luogo.dataset.orig && luogo.value) o.luogo_id = luogo.value;
+    if (rit.value.trim()) o.ritrovo_testo = rit.value.trim();
+    return o;
+  });
+  if (!scelte.length) return toast('Nessun allenamento spuntato');
+  if (!confirm(`Pubblicare ${scelte.length} allenament${scelte.length === 1 ? 'o' : 'i'}?`)) return;
+  const r = await lavora(() => rpc('isc_pubblica_settimana', { p_lunedi: S.settLun, p_scelte: scelte }));
+  if (!r) return;
+  toast(`Pubblicati ${r.creati} allenamenti ✓ Ora condividili nel gruppo.`, 5000);
+  ridisegna();
+};
+AZ.condividiSettimana = async () => {
+  const lista = await lavora(() => rpc('isc_elenco_eventi', { p_dal: S.settLun, p_al: piuGiorni(S.settLun, 6) }));
+  if (!lista) return;
+  const all = lista.filter(e => e.tipo === 'allenamento' && e.stato === 'pubblicato');
+  const righe = all.map(e => `• ${maiusc(dataBreve(e.data_inizio))} · ${ora(e.data_inizio)} – ${e.titolo}${e.luogo ? ', ' + e.luogo.nome : ''}${e.ritrovo_testo ? ' (' + e.ritrovo_testo + ')' : ''}`);
+  apriWhatsApp(`🥾 *Allenamenti della settimana*\n${fmt(S.settLun + 'T12:00:00', { day: 'numeric', month: 'long' })} – ${fmt(piuGiorni(S.settLun, 6) + 'T12:00:00', { day: 'numeric', month: 'long' })}\n\n${righe.join('\n')}\n\nIscriviti qui: ${linkApp('#/allenamenti')}`);
+};
+
+/* ---------- uscite ed eventi ---------- */
+const STATI = { bozza: 'Bozza (non visibile)', in_arrivo: 'In arrivo (visibile, iscrizioni chiuse)', pubblicato: 'Pubblicato', annullato: 'Annullato' };
+async function aUscite() {
+  const lista = await tab(sb.from('isc_eventi').select('id,titolo,data_inizio,stato').eq('tipo', 'uscita').order('data_inizio', { ascending: false }).limit(60));
+  return testata('Uscite', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <a class="btn pieno" href="#/admin/evento/nuova">+ Nuova uscita</a>
+    <p class="etich">Tutte le uscite</p>
+    ${lista.length ? lista.map(e => `<div class="card riga"><div class="cresce"><p class="tit">${esc(e.titolo)}</p>
+        <p class="sub">${esc(dataBreve(e.data_inizio))} · ${esc(STATI[e.stato])}</p></div>
+        <a class="btn sec piccolo" href="#/admin/iscritti/${e.id}">Iscritti</a><a class="btn sec piccolo" href="#/admin/evento/${e.id}">Modifica</a></div>`).join('')
+      : '<p class="muted">Nessuna uscita.</p>'}</div>`;
+}
+
+function giorniHtml(dal, al, esistenti) {
+  if (!dal) return '<p class="muted">Inserisci la data di inizio per scrivere il programma.</p>';
+  const fine = al && al >= dal ? al : dal;
+  let d = dal, i = 0, out = '';
+  while (d <= fine && i < 14) {
+    const g = esistenti[d] || {};
+    const n = k => `name="g.${d}.${k}"`;
+    out += `<fieldset data-giorno="${d}"><legend>${esc(dataLunga(d + 'T12:00:00'))}</legend>
+      <label class="l">Titolo del giorno</label><input ${n('titolo')} value="${esc(g.titolo || '')}" placeholder="es. Giorno 1 – Anello del lago">
+      <label class="l">Orari</label><input ${n('orari')} value="${esc(g.orari || '')}" placeholder="Ritrovo 8:30 · partenza 8:45 · rientro 13">
+      <label class="l">Percorso</label><input ${n('percorso')} value="${esc(g.percorso || '')}">
+      <div class="due"><div><label class="l">Km</label><input ${n('km')} type="number" step="0.1" min="0" value="${esc(g.km ?? '')}"></div>
+      <div><label class="l">Dislivello (m)</label><input ${n('dislivello_m')} type="number" min="0" value="${esc(g.dislivello_m ?? '')}"></div></div>
+      <label class="l">Pranzo</label><input ${n('pranzo')} value="${esc(g.pranzo || '')}" placeholder="Al sacco / in rifugio">
+      <label class="l">Cosa portare</label><input ${n('cosa_portare')} value="${esc(g.cosa_portare || '')}">
+      <label class="l">Note</label><textarea ${n('note')}>${esc(g.note || '')}</textarea></fieldset>`;
+    d = piuGiorni(d, 1); i++;
+  }
+  return out;
+}
+function leggiGiorni(f) {
+  const map = {};
+  $$('fieldset[data-giorno]', f).forEach(fs => {
+    const d = fs.dataset.giorno, g = {};
+    ['titolo', 'orari', 'percorso', 'km', 'dislivello_m', 'pranzo', 'cosa_portare', 'note'].forEach(k => { g[k] = f.elements[`g.${d}.${k}`].value.trim(); });
+    map[d] = g;
+  });
+  return map;
+}
+
+async function aEvento(id) {
+  const nuovo = id === 'nuova';
+  const [luoghi, istruttori] = await Promise.all([
+    caricaLuoghi(true),
+    tab(sb.from('isc_soci').select('id,nome,cognome').eq('ruolo', 'istruttore').eq('attivo', true).order('cognome'))
+  ]);
+  let e = { tipo: 'uscita', stato: 'bozza', ripensamento_attivo: true, aperto_ospiti: false, apertura_iscrizioni: new Date().toISOString() };
+  let giorni = [], foto = [];
+  if (!nuovo) {
+    e = await tab(sb.from('isc_eventi').select('*').eq('id', id).single());
+    [giorni, foto] = await Promise.all([
+      tab(sb.from('isc_eventi_giorni').select('*').eq('evento_id', id).order('giorno')),
+      tab(sb.from('isc_eventi_foto').select('*').eq('evento_id', id).order('ordine'))
+    ]);
+  }
+  S.formEvento = { id: nuovo ? null : id, e, foto };
+  const usc = e.tipo === 'uscita';
+  const esist = Object.fromEntries(giorni.map(g => [g.giorno, g]));
+  const defMin = S.imp.ripensamento_uscite_minuti || 1440;
+  const opt = (lista, sel, f) => '<option value="">—</option>' + lista.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(f(x))}</option>`).join('');
+  return testata(nuovo ? 'Nuova uscita' : (usc ? 'Modifica uscita' : 'Modifica allenamento'), { admin: true, indietro: usc ? '#/admin/uscite' : '#/admin/settimana' }) + `<div class="wrap sez">
+  <form data-form="evento">
+    <label class="l">Titolo</label><input name="titolo" required value="${esc(e.titolo || '')}" placeholder="es. Uscita sul Sile">
+    <label class="l">Stato</label>${e.stato === 'annullato' ? `<p class="sub rosso">Annullato${e.motivo_annullamento ? ': ' + esc(e.motivo_annullamento) : ''}</p>` :
+      `<select name="stato">${['bozza', 'in_arrivo', 'pubblicato'].map(s => `<option value="${s}" ${e.stato === s ? 'selected' : ''}>${STATI[s]}</option>`).join('')}</select>`}
+    <div class="due"><div><label class="l">Inizio</label><input type="datetime-local" name="data_inizio" required value="${aInput(e.data_inizio)}" data-change="dateEvento"></div>
+      <div><label class="l">Fine</label><input type="datetime-local" name="data_fine" value="${aInput(e.data_fine)}" data-change="dateEvento"></div></div>
+    <label class="l">Luogo</label><select name="luogo_id">${opt(luoghi, e.luogo_id, l => l.nome)}</select>
+    <label class="l">Ritrovo (testo libero)</label><input name="ritrovo_testo" value="${esc(e.ritrovo_testo || '')}" placeholder="es. parcheggio della chiesa">
+    <div class="due"><div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${e.posti ?? ''}" placeholder="illimitati"></div>
+      <div><label class="l">Referente</label><select name="istruttore_id">${opt(istruttori, e.istruttore_id, s => s.nome + ' ' + s.cognome)}</select></div></div>
+    ${usc ? `<label class="l">Quota indicativa</label><input name="quota_testo" value="${esc(e.quota_testo || '')}" placeholder="es. 15 € pullman">` : ''}
+    <div class="due"><div><label class="l">Iscrizioni dal</label><input type="datetime-local" name="apertura_iscrizioni" value="${aInput(e.apertura_iscrizioni)}"></div>
+      <div><label class="l">Iscrizioni fino al</label><input type="datetime-local" name="chiusura_iscrizioni" value="${aInput(e.chiusura_iscrizioni)}"></div></div>
+    <label class="check"><input type="checkbox" name="aperto_ospiti" ${e.aperto_ospiti ? 'checked' : ''}> Aperta anche agli ospiti</label>
+    <label class="check"><input type="checkbox" name="ripensamento_attivo" ${e.ripensamento_attivo ? 'checked' : ''}> Pulsante "Ci sto pensando" (il posto resta trattenuto)</label>
+    <label class="l">Per quanti minuti resta trattenuto</label><input type="number" min="1" name="ripensamento_minuti" value="${e.ripensamento_minuti ?? ''}" placeholder="${defMin} (valore generale)">
+    <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${e.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
+    <label class="l">Informazioni</label><textarea name="descrizione" placeholder="Descrizione, cosa sapere, come arrivare…">${esc(e.descrizione || '')}</textarea>
+    ${usc ? `
+    <p class="etich">Locandina</p>
+    ${e.locandina_path ? `<img src="${urlFile(e.locandina_path)}" alt="" style="max-width:160px;border-radius:10px;display:block">
+      <label class="check"><input type="checkbox" name="togli_locandina"> Togli la locandina</label>` : ''}
+    <input type="file" name="locandina" accept="image/*">
+    <p class="etich">Foto (massimo 5)</p>
+    ${foto.length ? `<div class="galleria">${foto.map(x => `<label style="text-align:center"><img src="${urlFile(x.path)}" alt=""><br><input type="checkbox" name="togli_foto" value="${x.id}"> togli</label>`).join('')}</div>` : ''}
+    <input type="file" name="foto" accept="image/*" multiple>
+    <p class="etich">Programma giorno per giorno</p>
+    <div id="giorni">${giorniHtml(e.data_inizio ? giornoIso(e.data_inizio) : '', e.data_fine ? giornoIso(e.data_fine) : '', esist)}</div>` : ''}
+    <button class="btn pieno" style="margin-top:16px;font-size:18px">Salva</button>
+  </form>
+  ${!nuovo ? `<div class="stack" style="margin-top:14px">
+    ${e.stato !== 'bozza' ? `<button class="btn verde pieno" data-act="condividiEventoAdmin">Condividi su WhatsApp</button>` : ''}
+    <a class="btn sec pieno" href="#/admin/iscritti/${id}">Iscritti</a>
+    ${e.stato !== 'annullato' ? `<button class="btn rosso pieno" data-act="annullaEvento" data-id="${id}">Annulla l'evento</button>` : ''}
+  </div>` : ''}</div>`;
+}
+CAMBI.dateEvento = el => {
+  const f = el.form, box = $('#giorni', f);
+  const ini = f.data_inizio.value, fin = f.data_fine.value;
+  if (el.name === 'data_inizio' && ini && !f.chiusura_iscrizioni.value && S.formEvento && !S.formEvento.id)
+    f.chiusura_iscrizioni.value = piuGiorni(ini.slice(0, 10), -1) + 'T20:00';
+  if (box) box.innerHTML = giorniHtml(ini.slice(0, 10), fin.slice(0, 10), leggiGiorni(f));
+};
+MODULI.evento = async f => {
+  const v = k => (f.elements[k] ? f.elements[k].value.trim() : undefined);
+  const { id: idEsist, e: prima, foto } = S.formEvento;
+  const p = {
+    titolo: v('titolo'), descrizione: v('descrizione') || null,
+    data_inizio: daInput(v('data_inizio')), data_fine: daInput(v('data_fine')),
+    luogo_id: v('luogo_id') || null, ritrovo_testo: v('ritrovo_testo') || null,
+    posti: v('posti') === '' ? null : +v('posti'), istruttore_id: v('istruttore_id') || null,
+    apertura_iscrizioni: daInput(v('apertura_iscrizioni')), chiusura_iscrizioni: daInput(v('chiusura_iscrizioni')),
+    aperto_ospiti: f.aperto_ospiti.checked, ripensamento_attivo: f.ripensamento_attivo.checked,
+    ripensamento_minuti: v('ripensamento_minuti') === '' ? null : +v('ripensamento_minuti'),
+    istruttori_occupano_posti: f.istruttori_occupano_posti.checked
+  };
+  if (f.elements.stato) p.stato = v('stato');
+  if (f.elements.quota_testo) p.quota_testo = v('quota_testo') || null;
+  if (p.data_fine && p.data_fine < p.data_inizio) return toast('La fine è prima dell\'inizio');
+  if (p.chiusura_iscrizioni && p.chiusura_iscrizioni > p.data_inizio) return toast('La chiusura delle iscrizioni è dopo l\'inizio');
+  const nuoveFoto = f.foto ? [...f.foto.files] : [];
+  const togliFoto = $$('input[name=togli_foto]:checked', f).map(i => i.value);
+  if (foto.length - togliFoto.length + nuoveFoto.length > 5) return toast('Al massimo 5 foto');
+  const id = await lavora(async () => {
+    let id = idEsist;
+    if (id) await tab(sb.from('isc_eventi').update(p).eq('id', id));
+    else id = (await tab(sb.from('isc_eventi').insert({ ...p, tipo: 'uscita', creato_da: mioSocio() }).select('id').single())).id;
+    if ($('#giorni', f)) {
+      const g = leggiGiorni(f);
+      await tab(sb.from('isc_eventi_giorni').delete().eq('evento_id', id));
+      const righe = Object.entries(g).filter(([, x]) => Object.values(x).some(Boolean)).map(([giorno, x]) => ({
+        evento_id: id, giorno, titolo: x.titolo || null, orari: x.orari || null, percorso: x.percorso || null,
+        km: x.km === '' ? null : +x.km, dislivello_m: x.dislivello_m === '' ? null : +x.dislivello_m,
+        pranzo: x.pranzo || null, cosa_portare: x.cosa_portare || null, note: x.note || null }));
+      if (righe.length) await tab(sb.from('isc_eventi_giorni').insert(righe));
+    }
+    if (f.locandina && f.locandina.files[0]) {
+      const path = await caricaImmagine(`eventi/${id}/locandina`, f.locandina.files[0], 1600);
+      await tab(sb.from('isc_eventi').update({ locandina_path: path }).eq('id', id));
+      await togliFile(prima.locandina_path);
+    } else if (f.togli_locandina && f.togli_locandina.checked) {
+      await tab(sb.from('isc_eventi').update({ locandina_path: null }).eq('id', id));
+      await togliFile(prima.locandina_path);
+    }
+    for (const fid of togliFoto) {
+      const x = foto.find(z => z.id === fid);
+      await tab(sb.from('isc_eventi_foto').delete().eq('id', fid));
+      if (x) await togliFile(x.path);
+    }
+    let ordine = foto.length;
+    for (const file of nuoveFoto) {
+      const path = await caricaImmagine(`eventi/${id}/foto`, file, 1280);
+      await tab(sb.from('isc_eventi_foto').insert({ evento_id: id, path, ordine: ordine++ }));
+    }
+    return id;
+  });
+  if (!id) return;
+  toast('Salvato ✓');
+  if (location.hash !== '#/admin/evento/' + id) location.hash = '#/admin/evento/' + id; else ridisegna();
+};
+AZ.condividiEventoAdmin = async () => {
+  const e = await lavora(() => rpc('isc_evento', { p_evento: S.formEvento.id }));
+  if (e) apriWhatsApp(testoEvento(e));
+};
+AZ.annullaEvento = async el => {
+  const motivo = prompt('Motivo dell\'annullamento (comparirà in bacheca):', 'Maltempo');
+  if (motivo === null) return;
+  const ok = await lavora(async () => { await rpc('isc_annulla_evento', { p_evento: el.dataset.id, p_motivo: motivo }); return true; });
+  if (!ok) return;
+  const e = await lavora(() => rpc('isc_evento', { p_evento: el.dataset.id }));
+  if (e && confirm('Evento annullato.\nVuoi avvisare il gruppo su WhatsApp?')) apriWhatsApp(testoAnnullato(e, motivo));
+  ridisegna();
+};
+
+/* ---------- iscritti di un evento ---------- */
+async function aIscritti(id) {
+  const [e, lista] = await Promise.all([rpc('isc_evento', { p_evento: id }), rpc('isc_iscritti_completi', { p_evento: id })]);
+  S.evento = e; S.iscritti = lista;
+  const iniziato = new Date(e.data_inizio) <= new Date();
+  const gruppi = [['istruttore', 'Istruttori'], ['confermato', 'Confermati'], ['attesa', "Lista d'attesa"], ['cancellata', 'Cancellati']];
+  const riga = r => `<div class="card riga" style="padding:10px 12px">
+      <div class="pos">${r.stato === 'confermato' || r.stato === 'attesa' ? r.posizione : ''}</div>
+      <div class="cresce"><p class="tit">${esc(r.nome)} ${esc(r.cognome)}${r.ospite ? ' <span class="chip osp">ospite</span>' : ''}</p>
+        <p class="sub">${r.sospeso ? `🤔 ci sta pensando fino a ${esc(quando(r.sospesa_fino_il))} · ` : ''}${r.stato === 'cancellata' ? 'cancellato ' + esc(quando(r.cancellata_il)) : 'dal ' + esc(quando(r.priorita_il))}${r.da_staff ? ' · inserito dallo staff' : ''}
+        ${r.telefono ? `<br><a href="tel:${esc(r.telefono)}">${esc(r.telefono)}</a>` : ''}</p></div>
+      ${iniziato && r.stato !== 'cancellata' && r.stato !== 'attesa' ? `<label class="check" style="margin:0;font-size:13px"><input type="checkbox" data-change="presenza" data-id="${r.iscrizione_id}" ${r.presente ? 'checked' : ''}>c'era</label>` : ''}
+      ${admin() && r.stato !== 'cancellata' ? `<button class="btn rosso piccolo" data-act="cancellaPerConto" data-id="${r.iscrizione_id}" data-nome="${esc(r.nome)}">Togli</button>` : ''}</div>`;
+  const c = e.conteggi;
+  return testata(e.titolo, { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore', sopra: quandoEvento(e) }) + `<div class="wrap sez">
+    ${e.stato === 'annullato' ? `<div class="box err"><b>Annullato</b>${esc(e.motivo_annullamento || '')}</div>` : ''}
+    <p><b>${c.confermati}${e.posti != null ? ' / ' + e.posti : ''}</b> confermati · <b>${c.attesa}</b> in attesa · <b>${c.istruttori}</b> istruttori</p>
+    ${gruppi.map(([k, t]) => {
+      const l = lista.filter(r => r.stato === k);
+      if (!l.length) return '';
+      return k === 'cancellata' ? `<details><summary>${t} (${l.length})</summary>${l.map(riga).join('')}</details>` : `<p class="etich">${t} (${l.length})</p>${l.map(riga).join('')}`;
+    }).join('') || '<p class="muted">Nessun iscritto.</p>'}
+    ${admin() && e.stato !== 'annullato' ? `<details style="margin-top:12px"><summary>Iscrivi un socio a mano</summary>
+      <form data-form="perConto" class="card" style="margin-top:8px"><label class="l">Socio</label><select name="socio" id="selSocio" required><option value="">Carico…</option></select>
+      <label class="l">Come</label><select name="ruolo"><option value="camminatore">Camminatore</option><option value="istruttore">Istruttore / accompagnatore</option></select>
+      <button class="btn pieno" style="margin-top:12px">Iscrivi</button></form></details>` : ''}
+    <div class="stack" style="margin-top:16px">
+      <button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>
+      <button class="btn sec pieno" data-act="copiaElenco">Copia l'elenco iscritti</button>
+      ${admin() ? `<a class="btn sec pieno" href="#/admin/evento/${e.id}">Modifica evento</a>` : ''}
+      ${admin() && e.stato !== 'annullato' ? `<button class="btn rosso pieno" data-act="annullaEvento" data-id="${e.id}">Annulla l'evento</button>` : ''}
+    </div></div>`;
+}
+document.addEventListener('toggle', async ev => {
+  const sel = ev.target.querySelector && ev.target.querySelector('#selSocio');
+  if (!sel || !ev.target.open || sel.dataset.ok) return;
+  const soci = await tab(sb.from('isc_soci').select('id,nome,cognome').eq('attivo', true).order('cognome').order('nome'));
+  const gia = new Set((S.iscritti || []).filter(r => r.stato !== 'cancellata').map(r => r.socio_id));
+  sel.innerHTML = '<option value="">— scegli —</option>' + soci.filter(s => !gia.has(s.id)).map(s => `<option value="${s.id}">${esc(s.cognome)} ${esc(s.nome)}</option>`).join('');
+  sel.dataset.ok = '1';
+}, true);
+MODULI.perConto = async f => {
+  const r = await lavora(() => rpc('isc_iscrivi_per_conto', { p_evento: S.evento.id, p_socio: f.socio.value, p_ruolo: f.ruolo.value }));
+  if (r) { toast('Iscritto ✓'); ridisegna(); }
+};
+AZ.cancellaPerConto = async el => {
+  if (!confirm(`Togliere ${el.dataset.nome} dagli iscritti?\nIl posto passa a chi è in attesa.`)) return;
+  const ok = await lavora(async () => { await rpc('isc_cancella_per_conto', { p_iscrizione: el.dataset.id }); return true; });
+  if (ok) ridisegna();
+};
+CAMBI.presenza = async el => {
+  const ok = await lavora(async () => { await rpc('isc_segna_presenza', { p_iscrizione: el.dataset.id, p_presente: el.checked }); return true; });
+  if (!ok) el.checked = !el.checked;
+};
+AZ.copiaElenco = () => {
+  const l = S.iscritti, e = S.evento;
+  const sez = (k, t) => { const x = l.filter(r => r.stato === k); return x.length ? `\n*${t}*\n` + x.map((r, i) => `${i + 1}. ${r.nome} ${r.cognome}${r.ospite ? ' (ospite)' : ''}`).join('\n') : ''; };
+  copia(`${e.titolo} – ${quandoEvento(e)}${sez('istruttore', 'Istruttori')}${sez('confermato', 'Confermati')}${sez('attesa', "Lista d'attesa")}`);
+};
+
+/* ---------- bacheca ---------- */
+async function aAvvisi() {
+  const lista = await tab(sb.from('isc_avvisi').select('*').order('categoria').order('creato_il', { ascending: false }));
+  const ora_ = new Date();
+  const stato = a => new Date(a.pubblica_dal) > ora_ ? 'programmato' : a.scade_il && new Date(a.scade_il) <= ora_ ? 'scaduto' : 'visibile';
+  return testata('Bacheca', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <a class="btn pieno" href="#/admin/avviso/nuovo">+ Nuovo avviso</a>
+    ${lista.map(a => `<a class="card" href="#/admin/avviso/${a.id}"><p class="tit">${a.in_evidenza ? '⭐ ' : ''}${esc(a.titolo)}</p>
+      <p class="sub">${a.categoria === 'info_utile' ? 'Informazione utile' : 'Avviso'} · ${stato(a)}${a.scade_il ? ' · fino a ' + esc(quando(a.scade_il)) : ''}</p></a>`).join('') || '<p class="muted" style="margin-top:12px">Nessun avviso.</p>'}</div>`;
+}
+async function aAvviso(id) {
+  const nuovo = id === 'nuovo';
+  const a = nuovo ? { categoria: 'avviso', pubblica_dal: new Date().toISOString(), ordine: 0 } : await tab(sb.from('isc_avvisi').select('*').eq('id', id).single());
+  S.formAvviso = a;
+  return testata(nuovo ? 'Nuovo avviso' : 'Modifica avviso', { admin: true, indietro: '#/admin/avvisi' }) + `<div class="wrap sez">
+    <form data-form="avviso">
+      <label class="l">Titolo</label><input name="titolo" required value="${esc(a.titolo || '')}">
+      <label class="l">Testo</label><textarea name="testo">${esc(a.testo || '')}</textarea>
+      <label class="l">Tipo</label><select name="categoria"><option value="avviso" ${a.categoria === 'avviso' ? 'selected' : ''}>Avviso</option><option value="info_utile" ${a.categoria === 'info_utile' ? 'selected' : ''}>Informazione utile (fissa)</option></select>
+      <label class="check"><input type="checkbox" name="in_evidenza" ${a.in_evidenza ? 'checked' : ''}> In evidenza (in alto)</label>
+      <div class="due"><div><label class="l">Visibile dal</label><input type="datetime-local" name="pubblica_dal" value="${aInput(a.pubblica_dal)}"></div>
+        <div><label class="l">Sparisce il</label><input type="datetime-local" name="scade_il" value="${aInput(a.scade_il)}"></div></div>
+      <p class="muted">Lascia vuoto "Sparisce il" per un avviso senza scadenza.</p>
+      <label class="l">Ordine</label><input type="number" name="ordine" value="${a.ordine ?? 0}">
+      <label class="l">Immagine</label>
+      ${a.immagine_path ? `<img src="${urlFile(a.immagine_path)}" alt="" style="max-width:160px;border-radius:10px;display:block"><label class="check"><input type="checkbox" name="togli_img"> Togli l'immagine</label>` : ''}
+      <input type="file" name="img" accept="image/*">
+      <button class="btn pieno" style="margin-top:16px">Salva</button></form>
+    ${!nuovo ? `<button class="btn rosso pieno" style="margin-top:12px" data-act="eliminaAvviso">Elimina l'avviso</button>` : ''}</div>`;
+}
+MODULI.avviso = async f => {
+  const a = S.formAvviso;
+  const p = { titolo: f.titolo.value.trim(), testo: f.testo.value.trim() || null, categoria: f.categoria.value, in_evidenza: f.in_evidenza.checked,
+    pubblica_dal: daInput(f.pubblica_dal.value) || new Date().toISOString(), scade_il: daInput(f.scade_il.value), ordine: +f.ordine.value || 0 };
+  const ok = await lavora(async () => {
+    let id = a.id;
+    if (id) await tab(sb.from('isc_avvisi').update(p).eq('id', id));
+    else id = (await tab(sb.from('isc_avvisi').insert({ ...p, creato_da: mioSocio() }).select('id').single())).id;
+    if (f.img.files[0]) {
+      const path = await caricaImmagine(`avvisi/${id}`, f.img.files[0], 1280);
+      await tab(sb.from('isc_avvisi').update({ immagine_path: path }).eq('id', id));
+      await togliFile(a.immagine_path);
+    } else if (f.togli_img && f.togli_img.checked) {
+      await tab(sb.from('isc_avvisi').update({ immagine_path: null }).eq('id', id));
+      await togliFile(a.immagine_path);
+    }
+    return true;
+  });
+  if (ok) { toast('Salvato ✓'); location.hash = '#/admin/avvisi'; }
+};
+AZ.eliminaAvviso = async () => {
+  if (!confirm('Eliminare definitivamente questo avviso?')) return;
+  const a = S.formAvviso;
+  const ok = await lavora(async () => { await tab(sb.from('isc_avvisi').delete().eq('id', a.id)); await togliFile(a.immagine_path); return true; });
+  if (ok) location.hash = '#/admin/avvisi';
+};
+
+/* ---------- soci ---------- */
+async function aSoci() {
+  S.soci = await tab(sb.from('isc_soci').select('*').order('cognome').order('nome'));
+  const att = S.soci.filter(s => s.attivo).length;
+  return { html: testata('Soci', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore', sopra: `${att} attivi · ${S.soci.length - att} non attivi` }) + `<div class="wrap sez">
+    <div class="due"><a class="btn piccolo" href="#/admin/socio/nuovo">+ Nuovo</a><a class="btn sec piccolo" href="#/admin/importa">Importa Excel</a><button class="btn sec piccolo" data-act="esportaSoci">Esporta</button></div>
+    <input type="search" placeholder="Cerca nome, cognome o telefono" data-input="cercaSoci" style="margin-top:12px" id="cercaSoci">
+    <label class="check"><input type="checkbox" id="anche" data-change="cercaSoci"> Mostra anche i non attivi</label>
+    <div id="listaSoci"></div></div>`, dopo: () => INPUT.cercaSoci() };
+}
+INPUT.cercaSoci = () => {
+  const q = ($('#cercaSoci')?.value || '').toLowerCase().trim(), tutti = $('#anche')?.checked;
+  const l = S.soci.filter(s => (tutti || s.attivo) && (!q || `${s.nome} ${s.cognome} ${s.cognome} ${s.nome} ${s.telefono || ''}`.toLowerCase().includes(q)));
+  $('#listaSoci').innerHTML = l.slice(0, 300).map(s => `<a class="card riga" href="#/admin/socio/${s.id}" style="padding:10px 12px${s.attivo ? '' : ';opacity:.55'}">
+    <div class="cresce"><p class="tit">${esc(s.cognome)} ${esc(s.nome)}${s.ruolo === 'istruttore' ? ' <span class="chip">istruttore</span>' : ''}</p>
+    <p class="sub">${esc(s.telefono || 'senza telefono')}${s.attivo ? '' : ' · non attivo'}${s.note === 'PROVA' ? ' · PROVA' : ''}</p></div></a>`).join('') || '<p class="muted">Nessun socio trovato.</p>';
+};
+CAMBI.cercaSoci = () => INPUT.cercaSoci();
+async function aSocio(id) {
+  const nuovo = id === 'nuovo';
+  const s = nuovo ? { attivo: true, ruolo: 'socio', stagione: S.imp.stagione_corrente || '' } : await tab(sb.from('isc_soci').select('*').eq('id', id).single());
+  S.formSocio = s;
+  return testata(nuovo ? 'Nuovo socio' : `${s.nome} ${s.cognome}`, { admin: true, indietro: '#/admin/soci' }) + `<div class="wrap sez">
+    <form data-form="socio">
+      <div class="due"><div><label class="l">Nome</label><input name="nome" required value="${esc(s.nome || '')}"></div>
+        <div><label class="l">Cognome</label><input name="cognome" required value="${esc(s.cognome || '')}"></div></div>
+      <label class="l">Telefono</label><input name="telefono" type="tel" value="${esc(s.telefono || '')}" placeholder="333 123 4567">
+      <label class="l">Email</label><input name="email" type="email" value="${esc(s.email || '')}">
+      <div class="due"><div><label class="l">Stagione</label><input name="stagione" value="${esc(s.stagione || '')}"></div>
+        <div><label class="l">Ruolo</label><select name="ruolo"><option value="socio" ${s.ruolo === 'socio' ? 'selected' : ''}>Socio</option><option value="istruttore" ${s.ruolo === 'istruttore' ? 'selected' : ''}>Istruttore</option></select></div></div>
+      <label class="l">Codice esterno (es. Golee)</label><input name="id_esterno" value="${esc(s.id_esterno || '')}">
+      <label class="l">Note</label><textarea name="note">${esc(s.note || '')}</textarea>
+      <label class="check"><input type="checkbox" name="attivo" ${s.attivo ? 'checked' : ''}> Attivo (se tolto, non può più iscriversi; lo storico resta)</label>
+      <button class="btn pieno" style="margin-top:12px">Salva</button></form></div>`;
+}
+MODULI.socio = async f => {
+  const p = { nome: f.nome.value.trim(), cognome: f.cognome.value.trim(), telefono: f.telefono.value.trim() || null, email: f.email.value.trim() || null,
+    stagione: f.stagione.value.trim() || null, ruolo: f.ruolo.value, id_esterno: f.id_esterno.value.trim() || null, note: f.note.value.trim() || null, attivo: f.attivo.checked };
+  const s = S.formSocio;
+  const ok = await lavora(async () => {
+    if (s.id) await tab(sb.from('isc_soci').update(p).eq('id', s.id)); else await tab(sb.from('isc_soci').insert(p));
+    return true;
+  });
+  if (ok) { toast('Salvato ✓'); location.hash = '#/admin/soci'; }
+};
+AZ.esportaSoci = async () => {
+  await lavora(async () => {
+    await caricaScript(CFG.xlsx);
+    const righe = S.soci.map(s => ({ Nome: s.nome, Cognome: s.cognome, Telefono: s.telefono || '', Email: s.email || '', Stagione: s.stagione || '',
+      Ruolo: s.ruolo, Attivo: s.attivo ? 'sì' : 'no', 'Codice esterno': s.id_esterno || '', Note: s.note || '' }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(righe), 'Soci');
+    XLSX.writeFile(wb, `soci-silewalking-${oggi()}.xlsx`);
+  });
+};
+
+/* ---------- importazione da Excel/CSV ---------- */
+const CAMPI_IMPORT = [
+  ['nome', 'Nome', true, ['nome', 'first name', 'name']],
+  ['cognome', 'Cognome', true, ['cognome', 'surname', 'last name']],
+  ['telefono', 'Telefono / cellulare', false, ['cellulare', 'telefono', 'tel', 'cell', 'mobile', 'numero di telefono', 'telefono cellulare', 'recapito telefonico']],
+  ['email', 'Email', false, ['email', 'e-mail', 'mail', 'posta elettronica', 'indirizzo email']],
+  ['stagione', 'Stagione', false, ['stagione', 'stagione sportiva', 'anno']],
+  ['id_esterno', 'Codice esterno (Golee / tessera)', false, ['id', 'codice', 'tessera', 'n. tessera', 'numero tessera', 'codice socio', 'id golee', 'matricola', 'codice tesserato']],
+  ['ruolo', 'Ruolo (socio / istruttore)', false, ['ruolo', 'qualifica']]
+];
+const normIntest = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+async function aImporta() {
+  S.imp2 = null;
+  return testata('Importa soci', { admin: true, indietro: '#/admin/soci' }) + `<div class="wrap sez">
+    <div class="box info"><b>Come funziona</b>Scegli il file Excel o CSV (anche l'esportazione di Golee), indica quali colonne usare e guarda l'anteprima: niente viene modificato finché non confermi. I soci assenti dal file vengono solo disattivati, mai cancellati.</div>
+    <label class="l">File</label><input type="file" accept=".xlsx,.xls,.csv,.ods" data-change="fileImport">
+    <div id="imp"></div></div>`;
+}
+CAMBI.fileImport = async el => {
+  const file = el.files[0];
+  if (!file) return;
+  const ok = await lavora(async () => {
+    await caricaScript(CFG.xlsx);
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const tutte = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).filter(r => r.some(c => String(c).trim() !== ''));
+    if (tutte.length < 2) throw new Error('Il file sembra vuoto');
+    S.imp2 = { file: file.name, intest: tutte[0].map(x => String(x).trim()), righe: tutte.slice(1) };
+    return true;
+  });
+  if (ok) mostraMappa();
+};
+function mostraMappa() {
+  const { intest, righe } = S.imp2;
+  let salvata = {};
+  try { salvata = JSON.parse(leggiMem('isc-mappa-import') || '{}'); } catch (e) { salvata = {}; }
+  const ind = intest.map(normIntest);
+  const indovina = (k, sin) => {
+    if (salvata[k] && intest.includes(salvata[k])) return salvata[k];
+    const i = ind.findIndex(h => sin.includes(h));
+    return i >= 0 ? intest[i] : '';
+  };
+  $('#imp').innerHTML = `<p class="etich">Colonne (${righe.length} righe)</p>
+    <form data-form="anteprimaImport">
+    ${CAMPI_IMPORT.map(([k, t, obbl, sin]) => { const sel = indovina(k, sin); return `<label class="l">${t}${obbl ? ' *' : ''}</label>
+      <select name="${k}" ${obbl ? 'required' : ''}><option value="">— non importare —</option>${intest.map(h => `<option ${h === sel ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select>`; }).join('')}
+    <p class="muted">Le colonne "non importate" non toccano i dati già presenti.</p>
+    <button class="btn pieno" style="margin-top:12px">Vedi le differenze</button></form><div id="ant"></div>`;
+}
+function righeImport(f) {
+  const { intest, righe } = S.imp2;
+  const mappa_ = {};
+  CAMPI_IMPORT.forEach(([k]) => { if (f.elements[k].value) mappa_[k] = intest.indexOf(f.elements[k].value); });
+  scriviMem('isc-mappa-import', JSON.stringify(Object.fromEntries(Object.keys(mappa_).map(k => [k, f.elements[k].value]))));
+  return righe.map(r => {
+    const o = {};
+    for (const [k, i] of Object.entries(mappa_)) {
+      let v = r[i];
+      if (typeof v === 'number') v = Number.isInteger(v) ? String(v) : String(v);
+      o[k] = String(v ?? '').trim();
+    }
+    return o;
+  }).filter(o => o.nome || o.cognome || o.telefono);
+}
+MODULI.anteprimaImport = async f => {
+  const righe = righeImport(f);
+  const a = await lavora(() => rpc('isc_import_anteprima', { p_righe: righe }));
+  if (!a) return;
+  S.imp2.inviate = righe;
+  const g = k => a.righe.filter(r => r.esito === k);
+  const nome = r => `${esc(r.dati.cognome)} ${esc(r.dati.nome)}`;
+  const n = a.conteggi;
+  const attivi = (n.invariato || 0) + (n.modificato || 0) + (n.da_disattivare || 0) + (n.staff_assente || 0);
+  const molti = (n.da_disattivare || 0) > 0.3 * Math.max(1, attivi);
+  const diff = d => Object.entries(d || {}).map(([k, x]) => `${k}: <s>${esc(x.prima ?? '—')}</s> → <b>${esc(x.dopo ?? '—')}</b>`).join('<br>');
+  const sez = (k, t, corpo) => { const l = g(k); return l.length ? `<details ${k !== 'invariato' ? 'open' : ''}><summary>${t} (${l.length})</summary><div class="card">${l.map(corpo).join('<hr style="border:0;border-top:1px solid #E3EEF4">')}</div></details>` : ''; };
+  $('#ant').innerHTML = `<p class="etich">Anteprima</p>
+    <p>Nuovi <b>${n.nuovo || 0}</b> · modificati <b>${n.modificato || 0}</b> · riattivati <b>${n.riattivato || 0}</b> · da disattivare <b>${n.da_disattivare || 0}</b> · errori <b>${n.errore || 0}</b> · invariati ${n.invariato || 0}</p>
+    ${sez('errore', '⚠️ Righe con errori (saltate)', r => `Riga ${r.riga + 1}: ${nome(r)} — <b>${esc(r.messaggio)}</b>`)}
+    ${sez('nuovo', 'Nuovi soci', r => `${nome(r)} · ${esc(r.dati.telefono || '')}${r.messaggio ? `<br><span class="muted">${esc(r.messaggio)}</span>` : ''}`)}
+    ${sez('modificato', 'Dati modificati', r => `${nome(r)}<br><span class="muted">${diff(r.differenze)}</span>`)}
+    ${sez('riattivato', 'Tornano attivi', r => `${nome(r)}${r.differenze && Object.keys(r.differenze).length ? `<br><span class="muted">${diff(r.differenze)}</span>` : ''}`)}
+    ${sez('da_disattivare', 'Non presenti nel file', r => `${nome(r)} · ${esc(r.dati.telefono || '')}`)}
+    ${sez('staff_assente', 'Staff non presente nel file (resta attivo)', r => nome(r))}
+    ${sez('invariato', 'Invariati', r => nome(r))}
+    ${molti ? `<div class="box attesa"><b>Attenzione</b>Molti soci non sono nel file. È il file completo? Se è solo una parte, togli la spunta qui sotto.</div>` : ''}
+    <label class="check"><input type="checkbox" id="disattiva" ${molti ? '' : 'checked'}> Disattiva i soci non presenti nel file (non vengono cancellati)</label>
+    <button class="btn verde pieno" data-act="applicaImport">Conferma l'importazione</button>`;
+};
+AZ.applicaImport = async () => {
+  const disattiva = $('#disattiva').checked;
+  if (!confirm('Confermi l\'importazione?')) return;
+  const r = await lavora(() => rpc('isc_import_applica', { p_righe: S.imp2.inviate, p_nome_file: S.imp2.file, p_disattiva: disattiva }));
+  if (!r) return;
+  $('#ant').innerHTML = `<div class="box ok"><b>Importazione fatta ✓</b>Nuovi ${r.nuovi} · modificati ${r.modificati} · riattivati ${r.riattivati} · disattivati ${r.disattivati}${r.saltati_per_errore ? ` · saltati per errore ${r.saltati_per_errore}` : ''}</div>
+    <a class="btn pieno" href="#/admin/soci">Vai all'elenco soci</a>`;
+};
+
+/* ---------- telefoni ---------- */
+async function aTelefoni() {
+  const lista = await tab(sb.from('isc_dispositivi').select('id,stato,descrizione,creato_il,ultimo_accesso,socio:isc_soci!isc_dispositivi_socio_id_fkey(nome,cognome,telefono)').order('creato_il', { ascending: false }).limit(300));
+  const riga = d => `<div class="card riga"><div class="cresce"><p class="tit">${esc(d.socio?.nome)} ${esc(d.socio?.cognome)}</p>
+      <p class="sub">${esc(d.descrizione || 'dispositivo')} · collegato ${esc(quando(d.creato_il))}${d.ultimo_accesso ? ' · ultimo uso ' + esc(dataBreve(d.ultimo_accesso)) : ''}</p></div>
+      ${d.stato !== 'attivo' ? `<button class="btn piccolo" data-act="statoTel" data-id="${d.id}" data-s="attivo">Approva</button>` : ''}
+      ${d.stato !== 'revocato' ? `<button class="btn rosso piccolo" data-act="statoTel" data-id="${d.id}" data-s="revocato">Revoca</button>` : ''}</div>`;
+  const att = lista.filter(d => d.stato === 'in_attesa'), on = lista.filter(d => d.stato === 'attivo'), rev = lista.filter(d => d.stato === 'revocato');
+  return testata('Telefoni', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <p class="muted">Il primo telefono di ogni socio è attivo subito. Un secondo telefono sullo stesso numero aspetta la tua approvazione. Se un collegamento ti sembra sospetto, revocalo.</p>
+    <p class="etich">Da approvare (${att.length})</p>${att.map(riga).join('') || '<p class="muted">Nessuno.</p>'}
+    <p class="etich">Collegati (${on.length})</p>${on.map(riga).join('') || '<p class="muted">Nessuno.</p>'}
+    ${rev.length ? `<details><summary>Revocati (${rev.length})</summary>${rev.map(riga).join('')}</details>` : ''}</div>`;
+}
+AZ.statoTel = async el => {
+  const s = el.dataset.s;
+  if (s === 'revocato' && !confirm('Revocare questo telefono? Non potrà più iscriversi.')) return;
+  const p = s === 'attivo' ? { stato: 'attivo', approvato_da: mioSocio(), approvato_il: new Date().toISOString() } : { stato: 'revocato' };
+  const ok = await lavora(async () => { await tab(sb.from('isc_dispositivi').update(p).eq('id', el.dataset.id)); return true; });
+  if (ok) ridisegna();
+};
+
+/* ---------- modelli ---------- */
+const GIORNI = ['', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+async function aModelli() {
+  const lista = await tab(sb.from('isc_modelli').select('*, luogo:isc_luoghi(nome)').order('giorno_settimana').order('ora_inizio').order('ordine'));
+  return testata('Modelli di allenamento', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <p class="muted">Gli allenamenti che si ripetono ogni settimana. Da qui nascono le spunte di "Programma la settimana".</p>
+    <a class="btn pieno" href="#/admin/modello/nuovo">+ Nuovo modello</a>
+    <div style="margin-top:12px">${lista.map(m => `<a class="card" href="#/admin/modello/${m.id}" style="${m.attivo ? '' : 'opacity:.55'}">
+      <p class="tit">${GIORNI[m.giorno_settimana]} ${esc(m.ora_inizio.slice(0, 5))} · ${esc(m.nome)}</p>
+      <p class="sub">${esc(m.luogo?.nome || 'luogo da definire')} · ${m.posti != null ? m.posti + ' posti' : 'posti illimitati'}${m.spuntato_di_default ? '' : ' · non spuntato di solito'}${m.gruppo_alternativo ? ' · gruppo "' + esc(m.gruppo_alternativo) + '"' : ''}${m.attivo ? '' : ' · disattivato'}</p></a>`).join('') || '<p class="muted">Nessun modello.</p>'}</div></div>`;
+}
+async function aModello(id) {
+  const nuovo = id === 'nuovo';
+  const [luoghi, istruttori] = await Promise.all([caricaLuoghi(true), tab(sb.from('isc_soci').select('id,nome,cognome').eq('ruolo', 'istruttore').eq('attivo', true).order('cognome'))]);
+  const m = nuovo ? { giorno_settimana: 1, ora_inizio: '20:00', durata_minuti: 90, chiusura_giorni_prima: 0, spuntato_di_default: true, attivo: true, ordine: 0 }
+    : await tab(sb.from('isc_modelli').select('*').eq('id', id).single());
+  S.formModello = m;
+  const opt = (lista, sel, f) => '<option value="">—</option>' + lista.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(f(x))}</option>`).join('');
+  return testata(nuovo ? 'Nuovo modello' : 'Modifica modello', { admin: true, indietro: '#/admin/modelli' }) + `<div class="wrap sez">
+    <form data-form="modello">
+      <label class="l">Nome</label><input name="nome" required value="${esc(m.nome || '')}" placeholder="es. Camminata serale">
+      <div class="due"><div><label class="l">Giorno</label><select name="giorno_settimana">${GIORNI.slice(1).map((g, i) => `<option value="${i + 1}" ${m.giorno_settimana === i + 1 ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
+        <div><label class="l">Ora</label><input type="time" name="ora_inizio" required value="${esc((m.ora_inizio || '').slice(0, 5))}"></div></div>
+      <div class="due"><div><label class="l">Durata (minuti)</label><input type="number" min="15" name="durata_minuti" value="${m.durata_minuti}"></div>
+        <div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${m.posti ?? ''}" placeholder="illimitati"></div></div>
+      <label class="l">Luogo</label><select name="luogo_id">${opt(luoghi, m.luogo_id, l => l.nome)}</select>
+      <label class="l">Tipo di attività</label><input name="tipo_attivita" value="${esc(m.tipo_attivita || '')}" placeholder="es. Camminata, Tecnica in campo">
+      <label class="l">Istruttore referente</label><select name="istruttore_id">${opt(istruttori, m.istruttore_id, s => s.nome + ' ' + s.cognome)}</select>
+      <p class="etich">Iscrizioni</p>
+      <label class="l">Aprono</label>
+      <select name="ap_modo" data-change="modoAp"><option value="pub" ${m.apertura_giorni_prima == null ? 'selected' : ''}>Appena pubblico la settimana</option><option value="prima" ${m.apertura_giorni_prima != null ? 'selected' : ''}>Alcuni giorni prima, a un'ora precisa</option></select>
+      <div class="due" id="apDett" ${m.apertura_giorni_prima == null ? 'hidden' : ''}><div><label class="l">Giorni prima</label><input type="number" min="0" name="apertura_giorni_prima" value="${m.apertura_giorni_prima ?? 2}"></div>
+        <div><label class="l">Alle ore</label><input type="time" name="apertura_ora" value="${esc((m.apertura_ora || '20:00').slice(0, 5))}"></div></div>
+      <label class="l">Chiudono</label>
+      <select name="ch_modo" data-change="modoCh"><option value="inizio" ${!m.chiusura_ora ? 'selected' : ''}>All'inizio dell'allenamento</option><option value="prima" ${m.chiusura_ora ? 'selected' : ''}>Prima, a un'ora precisa (es. sabato → venerdì sera)</option></select>
+      <div class="due" id="chDett" ${m.chiusura_ora ? '' : 'hidden'}><div><label class="l">Giorni prima</label><input type="number" min="0" name="chiusura_giorni_prima" value="${m.chiusura_giorni_prima ?? 1}"></div>
+        <div><label class="l">Alle ore</label><input type="time" name="chiusura_ora" value="${esc((m.chiusura_ora || '21:00').slice(0, 5))}"></div></div>
+      <p class="etich">Altro</p>
+      <label class="check"><input type="checkbox" name="spuntato_di_default" ${m.spuntato_di_default ? 'checked' : ''}> Spuntato di solito in "Programma la settimana"</label>
+      <label class="check"><input type="checkbox" name="aperto_ospiti" ${m.aperto_ospiti ? 'checked' : ''}> Aperto agli ospiti</label>
+      <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${m.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
+      <label class="l">Gruppo "o l'uno o l'altro"</label><input name="gruppo_alternativo" value="${esc(m.gruppo_alternativo || '')}" placeholder="es. mer">
+      <p class="muted">Scrivi la stessa parola su due modelli alla stessa ora (es. mercoledì cammino e mercoledì tecnica): ci si potrà iscrivere a uno solo dei due.</p>
+      <label class="l">Ordine</label><input type="number" name="ordine" value="${m.ordine ?? 0}">
+      <label class="check"><input type="checkbox" name="attivo" ${m.attivo ? 'checked' : ''}> Attivo</label>
+      <button class="btn pieno" style="margin-top:12px">Salva</button></form></div>`;
+}
+CAMBI.modoAp = el => { $('#apDett').hidden = el.value !== 'prima'; };
+CAMBI.modoCh = el => { $('#chDett').hidden = el.value !== 'prima'; };
+MODULI.modello = async f => {
+  const ap = f.ap_modo.value === 'prima', ch = f.ch_modo.value === 'prima';
+  const p = { nome: f.nome.value.trim(), giorno_settimana: +f.giorno_settimana.value, ora_inizio: f.ora_inizio.value, durata_minuti: +f.durata_minuti.value || 90,
+    posti: f.posti.value === '' ? null : +f.posti.value, luogo_id: f.luogo_id.value || null, tipo_attivita: f.tipo_attivita.value.trim() || null,
+    istruttore_id: f.istruttore_id.value || null,
+    apertura_giorni_prima: ap ? +f.apertura_giorni_prima.value : null, apertura_ora: ap ? f.apertura_ora.value : null,
+    chiusura_giorni_prima: ch ? +f.chiusura_giorni_prima.value : 0, chiusura_ora: ch ? f.chiusura_ora.value : null,
+    spuntato_di_default: f.spuntato_di_default.checked, aperto_ospiti: f.aperto_ospiti.checked, istruttori_occupano_posti: f.istruttori_occupano_posti.checked,
+    gruppo_alternativo: f.gruppo_alternativo.value.trim() || null, ordine: +f.ordine.value || 0, attivo: f.attivo.checked };
+  const m = S.formModello;
+  const ok = await lavora(async () => { if (m.id) await tab(sb.from('isc_modelli').update(p).eq('id', m.id)); else await tab(sb.from('isc_modelli').insert(p)); return true; });
+  if (ok) { toast('Salvato ✓'); location.hash = '#/admin/modelli'; }
+};
+
+/* ---------- luoghi ---------- */
+async function aLuoghi() {
+  const lista = await caricaLuoghi(true);
+  return testata('Luoghi di ritrovo', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <a class="btn pieno" href="#/admin/luogo/nuovo">+ Nuovo luogo</a>
+    <div style="margin-top:12px">${lista.map(l => `<a class="card" href="#/admin/luogo/${l.id}" style="${l.attivo ? '' : 'opacity:.55'}"><p class="tit">${esc(l.nome)}</p>
+      <p class="sub">${esc(l.indirizzo || '')}${l.lat != null ? ' · coordinate ✓' : ' · senza coordinate'}</p></a>`).join('') || '<p class="muted">Nessun luogo.</p>'}</div></div>`;
+}
+async function aLuogo(id) {
+  const nuovo = id === 'nuovo';
+  const l = nuovo ? { attivo: true, ordine: 0 } : await tab(sb.from('isc_luoghi').select('*').eq('id', id).single());
+  S.formLuogo = l;
+  return testata(nuovo ? 'Nuovo luogo' : 'Modifica luogo', { admin: true, indietro: '#/admin/luoghi' }) + `<div class="wrap sez">
+    <form data-form="luogo">
+      <label class="l">Nome</label><input name="nome" required value="${esc(l.nome || '')}" placeholder="es. Campo sportivo di Albaredo">
+      <label class="l">Indirizzo</label><input name="indirizzo" value="${esc(l.indirizzo || '')}">
+      <label class="l">Coordinate</label><input name="coord" value="${l.lat != null ? esc(l.lat + ', ' + l.lng) : ''}" placeholder="45.6812, 12.0345">
+      <p class="muted">Su Google Maps tieni premuto sul punto esatto: in alto compaiono le coordinate, copiale qui. Senza coordinate si usa l'indirizzo.</p>
+      <label class="l">Note</label><textarea name="note">${esc(l.note || '')}</textarea>
+      <label class="l">Ordine</label><input type="number" name="ordine" value="${l.ordine ?? 0}">
+      <label class="check"><input type="checkbox" name="attivo" ${l.attivo ? 'checked' : ''}> Attivo</label>
+      <button class="btn pieno" style="margin-top:12px">Salva</button></form>
+    ${!nuovo ? `<a class="btn sec pieno" style="margin-top:12px" href="${mappa(l)}" target="_blank" rel="noopener">Prova su Google Maps</a>` : ''}</div>`;
+}
+MODULI.luogo = async f => {
+  let lat = null, lng = null;
+  const c = f.coord.value.trim();
+  if (c) {
+    const m = c.match(/(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)/);
+    if (!m) return toast('Coordinate non valide: scrivi ad esempio 45.6812, 12.0345');
+    lat = +m[1].replace(',', '.'); lng = +m[2].replace(',', '.');
+  }
+  const p = { nome: f.nome.value.trim(), indirizzo: f.indirizzo.value.trim() || null, lat, lng, note: f.note.value.trim() || null, ordine: +f.ordine.value || 0, attivo: f.attivo.checked };
+  const l = S.formLuogo;
+  const ok = await lavora(async () => { if (l.id) await tab(sb.from('isc_luoghi').update(p).eq('id', l.id)); else await tab(sb.from('isc_luoghi').insert(p)); return true; });
+  if (ok) { S.luoghi = null; toast('Salvato ✓'); location.hash = '#/admin/luoghi'; }
+};
+
+/* ---------- impostazioni e staff ---------- */
+const IMPOSTAZIONI = [
+  ['ripensamento_uscite_minuti', 'Uscite: per quanti minuti "Ci sto pensando" trattiene il posto', 'num'],
+  ['ospiti_ammessi', 'Ospiti ammessi (alle uscite aperte agli ospiti)', 'bool'],
+  ['modalita_verifica', 'Verifica dei telefoni', [['ibrida', 'Primo telefono attivo subito, i successivi da approvare'], ['approvazione_sempre', 'Ogni nuovo telefono va approvato']]],
+  ['nome_mostrato', 'Nome mostrato quando si cerca un numero', [['abbreviato', 'Abbreviato (Mario R.)'], ['completo', 'Completo (Mario Rossi)']]],
+  ['tentativi_max_ora', 'Ricerche del numero consentite ogni ora per telefono', 'num'],
+  ['stagione_corrente', 'Stagione in corso', 'txt'],
+  ['giorni_inattivita', 'Statistiche: soci inattivi dopo quanti giorni (versione 2)', 'num'],
+  ['contatti', 'Contatti (in Informazioni utili)', 'area'],
+  ['testo_regole', 'Regole del gruppo', 'area'],
+  ['testo_privacy', 'Informativa privacy', 'area']
+];
+async function aImpostazioni() {
+  const [righe, staff_, soci] = await Promise.all([
+    tab(sb.from('isc_impostazioni').select('*')),
+    tab(sb.from('isc_staff').select('socio_id,ruolo,attivo,socio:isc_soci!isc_staff_socio_id_fkey(nome,cognome)')),
+    tab(sb.from('isc_soci').select('id,nome,cognome').eq('attivo', true).order('cognome').order('nome'))
+  ]);
+  const val = Object.fromEntries(righe.map(r => [r.chiave, r.valore]));
+  S.valImp = val;
+  const campo = ([k, t, tipo]) => {
+    const v = val[k];
+    if (tipo === 'bool') return `<label class="check"><input type="checkbox" name="${k}" ${v ? 'checked' : ''}> ${t}</label>`;
+    let inp;
+    if (tipo === 'num') inp = `<input type="number" min="0" name="${k}" value="${esc(v ?? '')}">`;
+    else if (tipo === 'txt') inp = `<input name="${k}" value="${esc(v ?? '')}">`;
+    else if (tipo === 'area') inp = `<textarea name="${k}">${esc(v ?? '')}</textarea>`;
+    else inp = `<select name="${k}">${tipo.map(([o, d]) => `<option value="${o}" ${v === o ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>`;
+    return `<label class="l">${t}</label>${inp}`;
+  };
+  const gia = new Set(staff_.map(s => s.socio_id));
+  return testata('Impostazioni', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <form data-form="impostazioni">${IMPOSTAZIONI.map(campo).join('')}
+      <button class="btn pieno" style="margin-top:16px">Salva le impostazioni</button></form>
+    <p class="etich">Staff</p>
+    <p class="muted">Chi è nello staff entra da Profilo → Accesso coordinatori → "Primo accesso dello staff" e crea email e password.</p>
+    ${staff_.map(s => `<div class="card riga"><div class="cresce"><p class="tit">${esc(s.socio?.nome)} ${esc(s.socio?.cognome)}</p><p class="sub">${s.ruolo === 'admin' ? 'Amministratore' : 'Istruttore'}${s.attivo ? '' : ' · sospeso'}</p></div>
+      ${s.socio_id !== mioSocio() ? `<button class="btn rosso piccolo" data-act="togliStaff" data-id="${s.socio_id}">Togli</button>` : '<span class="muted">sei tu</span>'}</div>`).join('')}
+    <form data-form="aggiungiStaff" class="card"><p class="tit">Aggiungi allo staff</p>
+      <label class="l">Socio</label><select name="socio" required><option value="">— scegli —</option>${soci.filter(s => !gia.has(s.id)).map(s => `<option value="${s.id}">${esc(s.cognome)} ${esc(s.nome)}</option>`).join('')}</select>
+      <label class="l">Ruolo</label><select name="ruolo"><option value="istruttore">Istruttore (vede iscritti, fa l'appello)</option><option value="admin">Amministratore (gestisce tutto)</option></select>
+      <button class="btn pieno" style="margin-top:12px">Aggiungi</button></form></div>`;
+}
+MODULI.impostazioni = async f => {
+  const ok = await lavora(async () => {
+    for (const [k, , tipo] of IMPOSTAZIONI) {
+      const el = f.elements[k];
+      const v = tipo === 'bool' ? el.checked : tipo === 'num' ? (el.value === '' ? null : +el.value) : el.value;
+      if (v === null || JSON.stringify(v) === JSON.stringify(S.valImp[k])) continue;
+      await tab(sb.from('isc_impostazioni').update({ valore: v }).eq('chiave', k));
+    }
+    await aggiornaIo(); return true;
+  });
+  if (ok) { toast('Impostazioni salvate ✓'); ridisegna(); }
+};
+MODULI.aggiungiStaff = async f => {
+  const ok = await lavora(async () => { await tab(sb.from('isc_staff').insert({ socio_id: f.socio.value, ruolo: f.ruolo.value, nominato_da: mioSocio() })); return true; });
+  if (ok) { toast('Aggiunto allo staff ✓'); ridisegna(); }
+};
+AZ.togliStaff = async el => {
+  if (!confirm('Togliere questa persona dallo staff?')) return;
+  const ok = await lavora(async () => { await tab(sb.from('isc_staff').delete().eq('socio_id', el.dataset.id)); return true; });
+  if (ok) ridisegna();
+};
+
+/* =====================================================================
+   Avvio
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  e.preventDefault();
+  const f = AZ[el.dataset.act];
+  if (f) f(el, e);
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('form[data-form]');
+  if (!f) return;
+  e.preventDefault();
+  const fn = MODULI[f.dataset.form];
+  if (fn) fn(f);
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-change]');
+  if (el && CAMBI[el.dataset.change]) CAMBI[el.dataset.change](el, e);
+});
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-input]');
+  if (el && INPUT[el.dataset.input]) INPUT[el.dataset.input](el, e);
+});
+
+async function avvio() {
+  try {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) {
+      const { error } = await sb.auth.signInAnonymously();
+      if (error) throw new Error(error.message);
+    }
+    try { await aggiornaIo(); }
+    catch (e) {
+      // sessione salvata non più valida: se ne apre una nuova (il socio dovrà farsi riconoscere di nuovo)
+      console.warn(e);
+      await sb.auth.signOut({ scope: 'local' });
+      const { error } = await sb.auth.signInAnonymously();
+      if (error) throw new Error(error.message);
+      await aggiornaIo();
+    }
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = `<div class="wrap sez" style="padding-top:60px"><div class="box err"><b>Non riesco a collegarmi</b>${esc(e.message)}<br>Controlla la connessione e riprova.</div>
+      <button class="btn pieno" data-act="ricarica">Riprova</button></div>`;
+    return;
+  }
+  window.addEventListener('hashchange', route);
+  route();
+}
+// Al ritorno sull'app (es. dopo ore in background) aggiorna i dati
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.io && !$('form:focus-within')) {
+    const h = location.hash;
+    if (!h.startsWith('#/admin/') || h.startsWith('#/admin/iscritti')) route();
+  }
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('service-worker.js').catch(() => {});
+avvio();
+</script>
+</body>
+</html>
