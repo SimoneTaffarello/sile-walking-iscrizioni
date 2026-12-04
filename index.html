@@ -275,7 +275,7 @@ function testata(titolo, o = {}) {
     ${o.sopra ? `<p class="sopra">${esc(o.sopra)}</p>` : ''}<h1>${esc(titolo)}</h1></div></header>`;
 }
 function boxApprovazione() {
-  return `<div class="box attesa"><b>Telefono in attesa di conferma</b>Il tuo numero risulta già collegato a un altro telefono, quindi questo va confermato dal coordinatore. Appena approvato potrai iscriverti.</div>`;
+  return `<div class="box attesa"><b>Telefono in attesa di conferma</b>Il tuo numero risulta già collegato a un altro telefono, quindi questo va confermato dal coordinatore. Appena approvato potrai iscriverti.<br><br>Sei un coordinatore o un istruttore? Non serve aspettare: <a href="#/accesso">entra con la tua email e password</a>.</div>`;
 }
 function boxAltroTelefono() {
   const n = (S.io?.soci || []).reduce((a, s) => a + (s.altri_in_attesa || 0), 0);
@@ -1305,11 +1305,15 @@ AZ.applicaImport = async () => {
 
 /* ---------- telefoni ---------- */
 async function aTelefoni() {
-  const lista = await tab(sb.from('isc_dispositivi').select('id,stato,descrizione,creato_il,ultimo_accesso,socio:isc_soci!isc_dispositivi_socio_id_fkey(nome,cognome,telefono)').order('creato_il', { ascending: false }).limit(300));
-  const riga = d => `<div class="card riga"><div class="cresce"><p class="tit">${esc(d.socio?.nome)} ${esc(d.socio?.cognome)}</p>
+  const [lista, sess] = await Promise.all([
+    tab(sb.from('isc_dispositivi').select('id,auth_uid,stato,descrizione,creato_il,ultimo_accesso,socio:isc_soci!isc_dispositivi_socio_id_fkey(nome,cognome,telefono)').order('creato_il', { ascending: false }).limit(300)),
+    sb.auth.getSession()
+  ]);
+  const io = sess.data.session?.user?.id;
+  const riga = d => `<div class="card riga"><div class="cresce"><p class="tit">${esc(d.socio?.nome)} ${esc(d.socio?.cognome)}${d.auth_uid === io ? ' <span class="chip">questo dispositivo</span>' : ''}</p>
       <p class="sub">${esc(d.descrizione || 'dispositivo')} · collegato ${esc(quando(d.creato_il))}${d.ultimo_accesso ? ' · ultimo uso ' + esc(dataBreve(d.ultimo_accesso)) : ''}</p></div>
       ${d.stato !== 'attivo' ? `<button class="btn piccolo" data-act="statoTel" data-id="${d.id}" data-s="attivo">Approva</button>` : ''}
-      ${d.stato !== 'revocato' ? `<button class="btn rosso piccolo" data-act="statoTel" data-id="${d.id}" data-s="revocato">Revoca</button>` : ''}</div>`;
+      ${d.stato !== 'revocato' ? `<button class="btn rosso piccolo" data-act="statoTel" data-id="${d.id}" data-s="revocato" ${d.auth_uid === io ? 'data-mio="1"' : ''}>Revoca</button>` : ''}</div>`;
   const att = lista.filter(d => d.stato === 'in_attesa'), on = lista.filter(d => d.stato === 'attivo'), rev = lista.filter(d => d.stato === 'revocato');
   return testata('Telefoni', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
     <p class="muted">Il primo telefono di ogni socio è attivo subito. Un secondo telefono sullo stesso numero aspetta la tua approvazione. Se un collegamento ti sembra sospetto, revocalo.</p>
@@ -1319,7 +1323,9 @@ async function aTelefoni() {
 }
 AZ.statoTel = async el => {
   const s = el.dataset.s;
-  if (s === 'revocato' && !confirm('Revocare questo telefono? Non potrà più iscriversi.')) return;
+  if (s === 'revocato' && !confirm(el.dataset.mio
+    ? 'Attenzione: è il dispositivo che stai usando ora.\nSe lo revochi perdi l\'accesso all\'area coordinatore. Continuare?'
+    : 'Revocare questo telefono? Non potrà più iscriversi.')) return;
   const p = s === 'attivo' ? { stato: 'attivo', approvato_da: mioSocio(), approvato_il: new Date().toISOString() } : { stato: 'revocato' };
   const ok = await lavora(async () => { await tab(sb.from('isc_dispositivi').update(p).eq('id', el.dataset.id)); return true; });
   if (ok) ridisegna();
