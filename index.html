@@ -422,6 +422,7 @@ const ROTTE = [
   [/^#\/chat\/([\w-]+)$/, vChat],
   [/^#\/admin$/, aHome, { staff: true }],
   [/^#\/admin\/numeri$/, aNumeri, { admin: true }],
+  [/^#\/admin\/chat$/, aChat, { admin: true }],
   [/^#\/admin\/settimana$/, aSettimana, { admin: true }],
   [/^#\/admin\/uscite$/, aUscite, { admin: true }],
   [/^#\/admin\/evento\/([\w-]+)$/, aEvento, { admin: true }],
@@ -808,6 +809,7 @@ async function vChat(id) {
     html: `<div class="chat">
       <div class="chat-top"><a href="#/chat" aria-label="Indietro">‹</a>
         <div class="t"><b>${esc(e.titolo)}</b><span>${esc(maiusc(quandoEvento(e)))}</span></div>
+        ${admin() ? `<button data-act="scaricaChat" data-id="${e.id}" aria-label="Scarica la chat" style="background:none;border:0;color:#fff;font-size:20px;cursor:pointer">⬇</button>` : ''}
         <a href="#/evento/${e.id}" style="font-size:14px;font-weight:800">Info</a></div>
       <div class="chat-msgs" id="msgs"></div>
       <div class="risp-bar" id="rispBar" hidden><div class="cit" id="rispTesto"></div><button class="tondo grigio" data-act="chatAnnullaRisp" aria-label="Annulla risposta">✕</button></div>
@@ -928,6 +930,87 @@ AZ.chatPrecedenti = async () => {
   const box = $('#msgs'), h = box.scrollHeight;
   disegnaMessaggi(false); box.scrollTop = box.scrollHeight - h;
 };
+
+/* ---------- esportazione delle chat (un file HTML autonomo, foto comprese) ---------- */
+const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+function scaricaFile(nome, dati, tipo) {
+  const url = URL.createObjectURL(dati instanceof Blob ? dati : new Blob([dati], { type: tipo }));
+  const a = document.createElement('a'); a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const blobADati = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
+const nomeFile = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50);
+async function fileChat(idEvento) {
+  const e = await rpc('isc_evento', { p_evento: idEvento });
+  let msgs = [], da = 0;
+  for (;;) {
+    const parte = await tab(sb.from('isc_messaggi').select('*').eq('evento_id', idEvento).order('creato_il').range(da, da + 999));
+    msgs = msgs.concat(parte);
+    if (parte.length < 1000) break;
+    da += 1000;
+  }
+  const foto = {}, paths = msgs.filter(m => m.foto_path && !m.eliminato).map(m => m.foto_path);
+  if (paths.length) {
+    const { data } = await sb.storage.from('isc-chat').createSignedUrls(paths, 600);
+    for (const x of data || []) {
+      try { if (x.signedUrl) foto[x.path] = await blobADati(await (await fetch(x.signedUrl)).blob()); } catch (er) { /* foto non disponibile */ }
+    }
+  }
+  const per = Object.fromEntries(msgs.map(m => [m.id, m]));
+  let g = '', corpo = '';
+  for (const m of msgs) {
+    const d = giornoIso(m.creato_il);
+    if (d !== g) { g = d; corpo += `<div class="g">${esc(dataLunga(m.creato_il))}</div>`; }
+    const r = m.risposta_a ? per[m.risposta_a] : null;
+    corpo += `<div class="b"><div class="c" style="color:${coloreNome(m.autore)}">${esc(m.autore)}${m.da_staff ? ' · staff' : ''}</div>`
+      + (r ? `<div class="q"><b>${esc(r.autore)}</b> ${esc((r.eliminato ? 'Messaggio eliminato' : (r.testo || '📷 Foto')).slice(0, 120))}</div>` : '')
+      + (m.eliminato ? '<i>🚫 Messaggio eliminato</i>' : '')
+      + (foto[m.foto_path] && !m.eliminato ? `<img src="${foto[m.foto_path]}" alt="Foto">` : '')
+      + (m.testo ? `<span class="t">${esc(m.testo)}</span>` : '')
+      + `<span class="o">${ora(m.creato_il)}</span></div>`;
+  }
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat · ${esc(e.titolo)}</title><style>
+body{margin:0;background:#EFEAE2;font:15px/1.4 Arial,sans-serif;color:#111}
+h1{margin:0;font-size:18px}header{background:#0E5F8F;color:#fff;padding:14px 16px}header p{margin:4px 0 0;font-size:13px;color:#DCEFF9}
+main{max-width:720px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:5px}
+.b{background:#fff;border-radius:9px;padding:6px 9px 5px;max-width:85%;box-shadow:0 1px .5px rgba(0,0,0,.13);overflow-wrap:anywhere}
+.c{font-size:13px;font-weight:bold}.t{white-space:pre-wrap}.o{float:right;font-size:11px;color:#667781;margin:6px 0 -2px 12px}
+.q{border-left:4px solid #06CF9C;background:rgba(0,0,0,.05);border-radius:6px;padding:4px 8px;font-size:13px;margin:2px 0 4px;color:#54656F}
+img{display:block;max-width:100%;border-radius:6px;margin:3px 0}.g{align-self:center;background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;color:#54656F;margin:8px 0}
+footer{text-align:center;color:#54656F;font-size:12px;padding:16px}</style></head><body>
+<header><h1>${esc(e.titolo)}</h1><p>${esc(maiusc(quandoEvento(e)))} · ${msgs.length} messaggi</p></header>
+<main>${corpo || '<div class="g">Nessun messaggio</div>'}</main>
+<footer>Sile Walking – ASD Albaredo Insieme · chat esportata il ${esc(dataBreve(new Date()))} alle ${ora(new Date())}</footer></body></html>`;
+  return { nome: `chat_${giornoIso(e.data_inizio)}_${nomeFile(e.titolo)}.html`, html };
+}
+AZ.scaricaChat = async el => {
+  const f = await lavora(() => fileChat(el.dataset.id));
+  if (f) { scaricaFile(f.nome, f.html, 'text/html'); toast('Chat scaricata: caricala nella cartella Drive'); }
+};
+AZ.scaricaTutteChat = async () => {
+  const ok = await lavora(async () => {
+    await caricaScript(JSZIP);
+    const l = (await rpc('isc_chat_elenco')).filter(c => c.archiviata && c.ultimo);
+    if (!l.length) throw new Error('Nessuna chat in archivio da scaricare');
+    const zip = new JSZip();
+    for (const c of l) { const f = await fileChat(c.id); zip.file(f.nome, f.html); }
+    scaricaFile(`archivio_chat_silewalking_${oggi()}.zip`, await zip.generateAsync({ type: 'blob' }));
+    return l.length;
+  });
+  if (ok) toast(`Scaricate ${ok} chat in un file zip`);
+};
+async function aChat() {
+  const l = (await rpc('isc_chat_elenco')).filter(c => c.ultimo);
+  const riga = c => `<div class="card riga"><div class="cresce"><p class="tit">${esc(c.titolo)}</p>
+    <p class="sub">${esc(dataBreve(c.data_inizio))}${c.archiviata ? ' · 🗄️ in archivio' : ' · aperta'}</p></div>
+    <a class="btn sec piccolo" href="#/chat/${c.id}">Apri</a><button class="btn piccolo" data-act="scaricaChat" data-id="${c.id}">Scarica</button></div>`;
+  return testata('Archivio chat', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <div class="box info"><b>Come archiviare su Drive</b>"Scarica" crea un file che si apre in qualsiasi browser e mostra la chat come nell'app, foto comprese. Caricalo nella cartella Drive dell'associazione.</div>
+    ${l.some(c => c.archiviata) ? `<button class="btn verde pieno" data-act="scaricaTutteChat">Scarica tutte le chat in archivio (zip)</button>` : ''}
+    <p class="etich">Chat con messaggi (${l.length})</p>${l.map(riga).join('') || '<p class="muted">Nessuna chat con messaggi.</p>'}</div>`;
+}
 
 /* =====================================================================
    NOTIFICHE PUSH
@@ -1075,6 +1158,7 @@ async function aHome() {
       ${tile('#/admin/luoghi', 'Luoghi', 'Ritrovi e Google Maps')}
       ${tile('#/admin/impostazioni', 'Impostazioni', 'Regole, testi e staff')}
       ${tile('#/admin/numeri', 'Numeri per la Giunta', 'Presenze e statistiche, Excel')}
+      ${tile('#/admin/chat', 'Archivio chat', 'Scarica le chat per Drive')}
     </div>` : ''}
     <p class="etich">Prossimi eventi</p>
     ${eventi.length ? eventi.map(e => {
