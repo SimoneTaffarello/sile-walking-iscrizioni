@@ -80,7 +80,7 @@ textarea{min-height:90px;resize:vertical}
 .vuoto{text-align:center;color:var(--grigio);padding:30px 10px}
 .avatar{width:46px;height:46px;border-radius:23px;background:var(--chiaro);color:var(--blu);font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .thumb{width:92px;align-self:stretch;flex-shrink:0;background:var(--blu2) center/cover no-repeat;border-radius:10px;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;min-height:84px}
-.locandina{width:100%;display:block;max-height:70vh;object-fit:contain;background:#0b2f47}
+.locandina{width:100%;display:block;max-height:80vh;max-height:calc(100svh - 90px);object-fit:contain;background:#0b2f47}
 .galleria{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
 .galleria img{height:120px;border-radius:10px;display:block}
 .testo{white-space:pre-wrap;margin:6px 0}
@@ -247,6 +247,16 @@ async function caricaImmagine(base, file, lato) {
   return p;
 }
 async function togliFile(p) { if (p) await sb.storage.from(CFG.bucket).remove([p]); }
+// Le locandine dei modelli sono condivise con gli allenamenti: si cancella il file solo se nessuno lo usa più
+async function togliLocandinaSeLibera(p) {
+  if (!p) return;
+  const [m, e] = await Promise.all([
+    sb.from('isc_modelli').select('id', { count: 'exact', head: true }).eq('locandina_path', p),
+    sb.from('isc_eventi').select('id', { count: 'exact', head: true }).eq('locandina_path', p)
+  ]);
+  if (!m.error && !e.error && !m.count && !e.count) await togliFile(p);
+}
+const LATO_LOCANDINA = 1200;   // basta per vederla intera sullo schermo di un telefono
 
 /* ---------- condivisione ---------- */
 function apriWhatsApp(testo) { window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank'); }
@@ -317,6 +327,7 @@ function azioneRapida(e) {
 function cardAllenamento(e) {
   const [txt, cl] = infoPosti(e);
   return `<div class="card riga cliccabile" data-act="apri" data-id="${e.id}">
+    ${e.locandina_path ? `<div class="thumb" style="width:64px;min-height:80px;background-image:url('${urlFile(e.locandina_path)}')"></div>` : ''}
     <div class="data"><span class="g">${giornoSigla(e.data_inizio)}</span><span class="n">${giornoNum(e.data_inizio)}</span></div>
     <div class="cresce"><p class="tit">${esc((e.luogo?.nome || e.titolo).replace(/^\[PROVA\]\s*/, ''))} · ${ora(e.data_inizio)}</p>
       <p class="sub">${esc(e.tipo_attivita || e.titolo)}</p><p class="sub ${cl}">${esc(txt)}</p></div>
@@ -432,7 +443,8 @@ async function vBenvenuto() {
       <form data-form="cerca">
         <label class="l" for="tel" style="font-size:15px">Il tuo numero di telefono</label>
         <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="333 123 4567" required style="font-size:20px;padding:14px 16px">
-        <p class="muted" style="margin:6px 0 14px">Lo cerchiamo nell'elenco dei soci. Non serve password.</p>
+        <p class="muted" style="margin:6px 0 6px">Lo cerchiamo nell'elenco dei soci. Non serve password.</p>
+        <p class="muted" style="margin:0 0 14px">🔒 Sul telefono salviamo solo un codice di accesso. L'app non legge rubrica, foto o posizione e non chiede permessi.</p>
         <button class="btn pieno" style="font-size:18px">Cerca il mio nome</button>
       </form>
       <div id="trovati"></div>
@@ -936,11 +948,12 @@ async function aEvento(id) {
     <label class="l">Per quanti minuti resta trattenuto</label><input type="number" min="1" name="ripensamento_minuti" value="${e.ripensamento_minuti ?? ''}" placeholder="${defMin} (valore generale)">
     <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${e.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
     <label class="l">Informazioni</label><textarea name="descrizione" placeholder="Descrizione, cosa sapere, come arrivare…">${esc(e.descrizione || '')}</textarea>
-    ${usc ? `
     <p class="etich">Locandina</p>
+    ${!usc ? '<p class="muted">Di solito è quella del modello; scegline un\'altra solo per questa data.</p>' : ''}
     ${e.locandina_path ? `<img src="${urlFile(e.locandina_path)}" alt="" style="max-width:160px;border-radius:10px;display:block">
       <label class="check"><input type="checkbox" name="togli_locandina"> Togli la locandina</label>` : ''}
     <input type="file" name="locandina" accept="image/*">
+    ${usc ? `
     <p class="etich">Foto (massimo 5)</p>
     ${foto.length ? `<div class="galleria">${foto.map(x => `<label style="text-align:center"><img src="${urlFile(x.path)}" alt=""><br><input type="checkbox" name="togli_foto" value="${x.id}"> togli</label>`).join('')}</div>` : ''}
     <input type="file" name="foto" accept="image/*" multiple>
@@ -995,12 +1008,12 @@ MODULI.evento = async f => {
       if (righe.length) await tab(sb.from('isc_eventi_giorni').insert(righe));
     }
     if (f.locandina && f.locandina.files[0]) {
-      const path = await caricaImmagine(`eventi/${id}/locandina`, f.locandina.files[0], 1600);
+      const path = await caricaImmagine(`eventi/${id}/locandina`, f.locandina.files[0], LATO_LOCANDINA);
       await tab(sb.from('isc_eventi').update({ locandina_path: path }).eq('id', id));
-      await togliFile(prima.locandina_path);
+      await togliLocandinaSeLibera(prima.locandina_path);
     } else if (f.togli_locandina && f.togli_locandina.checked) {
       await tab(sb.from('isc_eventi').update({ locandina_path: null }).eq('id', id));
-      await togliFile(prima.locandina_path);
+      await togliLocandinaSeLibera(prima.locandina_path);
     }
     for (const fid of togliFoto) {
       const x = foto.find(z => z.id === fid);
@@ -1374,6 +1387,11 @@ async function aModello(id) {
       <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${m.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
       <label class="l">Gruppo "o l'uno o l'altro"</label><input name="gruppo_alternativo" value="${esc(m.gruppo_alternativo || '')}" placeholder="es. mer">
       <p class="muted">Scrivi la stessa parola su due modelli alla stessa ora (es. mercoledì cammino e mercoledì tecnica): ci si potrà iscrivere a uno solo dei due.</p>
+      <p class="etich">Locandina di default</p>
+      <p class="muted">Viene messa su ogni allenamento di questo modello quando pubblichi la settimana. Sulla singola data puoi sostituirla.</p>
+      ${m.locandina_path ? `<img src="${urlFile(m.locandina_path)}" alt="" style="max-width:160px;border-radius:10px;display:block">
+        <label class="check"><input type="checkbox" name="togli_locandina"> Togli la locandina</label>` : ''}
+      <input type="file" name="locandina" accept="image/*">
       <label class="l">Ordine</label><input type="number" name="ordine" value="${m.ordine ?? 0}">
       <label class="check"><input type="checkbox" name="attivo" ${m.attivo ? 'checked' : ''}> Attivo</label>
       <button class="btn pieno" style="margin-top:12px">Salva</button></form></div>`;
@@ -1390,7 +1408,20 @@ MODULI.modello = async f => {
     spuntato_di_default: f.spuntato_di_default.checked, aperto_ospiti: f.aperto_ospiti.checked, istruttori_occupano_posti: f.istruttori_occupano_posti.checked,
     gruppo_alternativo: f.gruppo_alternativo.value.trim() || null, ordine: +f.ordine.value || 0, attivo: f.attivo.checked };
   const m = S.formModello;
-  const ok = await lavora(async () => { if (m.id) await tab(sb.from('isc_modelli').update(p).eq('id', m.id)); else await tab(sb.from('isc_modelli').insert(p)); return true; });
+  const ok = await lavora(async () => {
+    let id = m.id;
+    if (id) await tab(sb.from('isc_modelli').update(p).eq('id', id));
+    else id = (await tab(sb.from('isc_modelli').insert(p).select('id').single())).id;
+    if (f.locandina.files[0]) {
+      const path = await caricaImmagine(`modelli/${id}/locandina`, f.locandina.files[0], LATO_LOCANDINA);
+      await tab(sb.from('isc_modelli').update({ locandina_path: path }).eq('id', id));
+      await togliLocandinaSeLibera(m.locandina_path);
+    } else if (f.togli_locandina && f.togli_locandina.checked) {
+      await tab(sb.from('isc_modelli').update({ locandina_path: null }).eq('id', id));
+      await togliLocandinaSeLibera(m.locandina_path);
+    }
+    return true;
+  });
   if (ok) { toast('Salvato ✓'); location.hash = '#/admin/modelli'; }
 };
 
