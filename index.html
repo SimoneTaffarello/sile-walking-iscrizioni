@@ -776,13 +776,16 @@ async function vChatElenco() {
   const l = await rpc('isc_chat_elenco');
   S.io.chat_non_letti = l.reduce((a, c) => a + (c.non_letti || 0), 0);
   disegnaNav('#/chat');
-  return testata('Chat', { sopra: 'Una chat per ogni allenamento e uscita a cui sei iscritto' }) + `<div class="wrap sez">
-    ${l.length ? l.map(c => `<a class="card riga" href="#/chat/${c.id}" style="padding:10px 12px">
+  const attive = l.filter(c => !c.archiviata), arch = l.filter(c => c.archiviata);
+  const riga = c => `<a class="card riga" href="#/chat/${c.id}" style="padding:10px 12px${c.archiviata ? ';opacity:.8' : ''}">
         <div class="data"><span class="g">${giornoSigla(c.data_inizio)}</span><span class="n">${giornoNum(c.data_inizio)}</span></div>
         <div class="cresce"><p class="tit" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.titolo)}</p>
           <p class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.ultimo ? `<b>${esc(c.ultimo.autore)}:</b> ${esc(c.ultimo.testo)}` : 'Nessun messaggio: scrivi tu per primo'}</p></div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${c.ultimo ? `<span class="muted" style="font-size:12px">${esc(ora(c.ultimo.creato_il))}</span>` : ''}${c.non_letti ? `<span class="nonletti">${c.non_letti}</span>` : ''}</div></a>`).join('')
-      : '<div class="vuoto">Nessuna chat per ora.<br>Quando ti iscrivi a un allenamento o a un\'uscita trovi qui la sua chat.</div>'}</div>`;
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${c.ultimo ? `<span class="muted" style="font-size:12px">${esc(giornoIso(c.ultimo.creato_il) === oggi() ? ora(c.ultimo.creato_il) : dataBreve(c.ultimo.creato_il))}</span>` : ''}${c.non_letti ? `<span class="nonletti">${c.non_letti}</span>` : ''}</div></a>`;
+  return testata('Chat', { sopra: 'Una chat per ogni allenamento e uscita a cui sei iscritto' }) + `<div class="wrap sez">
+    ${attive.length ? attive.map(riga).join('') : '<div class="vuoto">Nessuna chat aperta.<br>Quando ti iscrivi a un allenamento o a un\'uscita trovi qui la sua chat.</div>'}
+    ${arch.length ? `<details style="margin-top:8px"><summary>🗄️ Archivio (${arch.length})</summary>
+      <p class="muted">Le chat degli eventi finiti da più di 7 giorni: si possono rileggere, non si scrive più.</p>${arch.map(riga).join('')}</details>` : ''}</div>`;
 }
 
 async function caricaMessaggi(id, prima) {
@@ -798,7 +801,8 @@ async function firmaFoto(paths) {
 }
 async function vChat(id) {
   const [e, msgs] = await Promise.all([rpc('isc_evento', { p_evento: id }), caricaMessaggi(id)]);
-  S.chat = { id, e, msgs, urls: {}, risp: null, aperto: null, tutti: msgs.length < 60 };
+  const archiviata = new Date(e.data_fine || e.data_inizio).getTime() < Date.now() - 7 * 864e5;
+  S.chat = { id, e, msgs, urls: {}, risp: null, aperto: null, tutti: msgs.length < 60, archiviata };
   await firmaFoto(msgs.filter(m => !m.eliminato).map(m => m.foto_path));
   return {
     html: `<div class="chat">
@@ -807,10 +811,11 @@ async function vChat(id) {
         <a href="#/evento/${e.id}" style="font-size:14px;font-weight:800">Info</a></div>
       <div class="chat-msgs" id="msgs"></div>
       <div class="risp-bar" id="rispBar" hidden><div class="cit" id="rispTesto"></div><button class="tondo grigio" data-act="chatAnnullaRisp" aria-label="Annulla risposta">✕</button></div>
-      <form class="chat-bar" data-form="chatInvia">
+      ${archiviata ? `<div class="chat-bar" style="justify-content:center;color:#54656F;font-size:14px;padding:14px">🗄️ Chat in archivio: si può solo leggere</div>`
+      : `<form class="chat-bar" data-form="chatInvia">
         <label class="tondo grigio" aria-label="Foto" style="cursor:pointer">📷<input type="file" accept="image/*" data-change="chatFoto" hidden></label>
         <textarea name="testo" rows="1" placeholder="Messaggio" data-input="chatCresci" maxlength="2000"></textarea>
-        <button class="tondo" aria-label="Invia">➤</button></form></div>`,
+        <button class="tondo" aria-label="Invia">➤</button></form>`}</div>`,
     dopo: () => { disegnaMessaggi(true); apriCanale(id); segnaLetto(id); }
   };
 }
@@ -821,7 +826,7 @@ function htmlMessaggio(m) {
   const mia = mioMessaggio(m);
   if (m.eliminato) return `<div class="bolla via ${mia ? 'mia' : ''}">${mia ? '' : `<div class="chi" style="color:${coloreNome(m.autore)}">${esc(m.autore)}</div>`}🚫 Messaggio eliminato<span class="ora">${ora(m.creato_il)}</span></div>`;
   const r = m.risposta_a ? S.chat.msgs.find(x => x.id === m.risposta_a) : null;
-  const puoi = mia || staff();
+  const puoi = mia;   // ognuno elimina solo i propri messaggi
   return [
     `<div class="bolla ${mia ? 'mia' : ''}" data-act="chatTocca" data-id="${m.id}">`,
     mia ? '' : `<div class="chi" style="color:${coloreNome(m.autore)}">${esc(m.autore)}${m.da_staff ? ' · staff' : ''}</div>`,
@@ -829,7 +834,7 @@ function htmlMessaggio(m) {
     m.foto_path && S.chat.urls[m.foto_path] ? `<a href="${S.chat.urls[m.foto_path]}" target="_blank" rel="noopener" data-act="nulla"><img src="${S.chat.urls[m.foto_path]}" alt="Foto" loading="lazy"></a>` : '',
     m.testo ? `<span class="tx">${esc(m.testo)}</span>` : '',
     `<span class="ora">${ora(m.creato_il)}</span>`,
-    S.chat.aperto === m.id ? `<div class="azioni-msg"><button data-act="chatRispondi" data-id="${m.id}">Rispondi</button>${m.testo ? `<button data-act="chatCopia" data-id="${m.id}">Copia</button>` : ''}${puoi ? `<button data-act="chatElimina" data-id="${m.id}" style="color:#B42318">Elimina</button>` : ''}</div>` : '',
+    S.chat.aperto === m.id ? `<div class="azioni-msg">${S.chat.archiviata ? '' : `<button data-act="chatRispondi" data-id="${m.id}">Rispondi</button>`}${m.testo ? `<button data-act="chatCopia" data-id="${m.id}">Copia</button>` : ''}${puoi ? `<button data-act="chatElimina" data-id="${m.id}" style="color:#B42318">Elimina</button>` : ''}</div>` : '',
     '</div>'
   ].join('');
 }
@@ -1099,7 +1104,7 @@ async function aNumeri() {
     <form data-form="periodoNumeri" class="card"><div class="due"><div><label class="l" style="margin-top:0">Dal</label><input type="date" name="dal" value="${dal}"></div>
       <div><label class="l" style="margin-top:0">Al</label><input type="date" name="al" value="${al}"></div></div>
       <button class="btn sec pieno" style="margin-top:10px">Aggiorna</button></form>
-    <p class="muted">Conta i presenti dove è stato fatto l'appello ("c'era"), altrimenti gli iscritti confermati. Camminatori e istruttori sono separati.</p>
+    <p class="muted">Conta i presenti dove è stato fatto l'appello ("c'era"), altrimenti gli iscritti confermati. Camminatori e istruttori sono separati. La soglia degli "inattivi" si cambia in Impostazioni.</p>
     <div class="card"><p style="margin:0">Allenamenti: <b>${all.length}</b> · presenze camminatori <b>${somma(all, 'camminatori')}</b> · istruttori <b>${somma(all, 'istruttori')}</b><br>
       Uscite: <b>${usc.length}</b> · presenze camminatori <b>${somma(usc, 'camminatori')}</b> · istruttori <b>${somma(usc, 'istruttori')}</b></p></div>
     <button class="btn verde pieno" data-act="esportaNumeri">Scarica l'Excel</button>

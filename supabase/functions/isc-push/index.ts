@@ -1,8 +1,8 @@
 // Sile Walking · Edge Function "isc-push"
-// Chiamata dal database (pg_cron) con l'intestazione x-cron-secret.
-//  - azione "invia":   prende le notifiche in coda e le spedisce come Web Push
-//  - azione "pulizia": toglie le foto delle chat degli eventi finiti da più di 30 giorni
+// Chiamata ogni minuto dal database (pg_cron), solo se ci sono notifiche in coda,
+// con l'intestazione x-cron-secret. Prende le notifiche e le spedisce come Web Push.
 // Le chiavi (VAPID e segreto) stanno nel Vault del database e si leggono con la chiave di servizio.
+// Non cancella nulla: le chat restano in archivio.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -38,29 +38,18 @@ async function invia() {
     } catch (e) {
       ko++;
       const s = (e as { statusCode?: number }).statusCode;
-      if (s === 404 || s === 410) scadute.push(n.endpoint);   // abbonamento non più valido
+      if (s === 404 || s === 410) scadute.push(n.endpoint);   // abbonamento del telefono non più valido
     }
   }));
   if (scadute.length) await sb.rpc("isc__push_scadute", { p_endpoint: scadute });
   return { inviate: ok, fallite: ko, rimosse: scadute.length };
 }
 
-async function pulizia() {
-  const { data: foto, error } = await sb.rpc("isc__chat_vecchie_foto");
-  if (error) throw new Error(error.message);
-  const paths = (foto ?? []).map((r: { path: string }) => r.path).filter(Boolean);
-  for (let i = 0; i < paths.length; i += 100) await sb.storage.from("isc-chat").remove(paths.slice(i, i + 100));
-  const { data: n } = await sb.rpc("isc__chat_pulisci");
-  return { foto_tolte: paths.length, messaggi_cancellati: n };
-}
-
 Deno.serve(async (req) => {
   try {
     const s = await leggiSegreti();
     if (req.headers.get("x-cron-secret") !== s.isc_cron_secret) return new Response("Non autorizzato", { status: 401 });
-    const corpo = await req.json().catch(() => ({}));
-    const esito = corpo.azione === "pulizia" ? await pulizia() : await invia();
-    return Response.json(esito);
+    return Response.json(await invia());
   } catch (e) {
     return Response.json({ errore: String((e as Error).message ?? e) }, { status: 500 });
   }
