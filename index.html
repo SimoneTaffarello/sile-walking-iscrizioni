@@ -159,7 +159,7 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.1'
+  versione: '1.2'
 };
 const sb = supabase.createClient(CFG.url, CFG.key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'isc-sessione' }
@@ -303,6 +303,8 @@ async function copia(testo) {
   catch (e) { prompt('Copia il testo:', testo); }
 }
 function testoEvento(e) {
+  const link = linkApp('#/evento/' + e.id);
+  if (e.messaggio) return e.messaggio.includes('#/evento/') ? e.messaggio : `${e.messaggio}\n\nIscriviti qui: ${link}`;
   const r = [`🥾 *${e.titolo}*`, `📅 ${maiusc(quandoEvento(e))}`];
   const dove = [e.luogo?.nome, e.ritrovo_testo].filter(Boolean).join(' – ');
   if (dove) r.push(`📍 Ritrovo: ${dove}`);
@@ -387,6 +389,17 @@ function cardAvviso(a) {
     ${a.evento_id ? `<a href="#/evento/${a.evento_id}" class="muted">Vedi l'evento ›</a>` : ''}</div>`;
 }
 
+const TIPI_ALM = { detto: 'Detto veneto', curiosita: 'Curiosità del territorio', ricorrenza: 'Accadde oggi', altro: 'Almanacco' };
+function cardAlmanacco(a) {
+  return `<div class="card" style="background:#FFFBEA;border-left:6px solid var(--giallo)">
+    <p class="etich" style="margin:0 0 6px;color:#8A6D00">📜 ${esc(TIPI_ALM[a.tipo] || 'Almanacco')} · ${esc(dataLunga(new Date()))}</p>
+    ${a.titolo ? `<p class="tit">${esc(a.titolo)}</p>` : ''}
+    <p class="testo" style="font-size:${a.tipo === 'detto' ? '18px;font-style:italic;font-family:Rubik,Arial,sans-serif' : '16px'}">${a.tipo === 'detto' ? '«' + esc(a.testo) + '»' : esc(a.testo)}</p>
+    ${a.significato ? `<p class="testo muted" style="margin:4px 0 0">${esc(a.significato)}</p>` : ''}
+    ${a.fonte && !/^Bozza/.test(a.fonte) ? `<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(a.fonte)}</p>` : ''}
+    <a href="#/proponi" class="muted" style="font-size:13px;display:inline-block;margin-top:8px">✍️ Proponi un detto o una curiosità</a></div>`;
+}
+
 /* ---------- navigazione ---------- */
 const ICONE = {
   notizie: '<svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7"/></svg>',
@@ -423,6 +436,10 @@ const ROTTE = [
   [/^#\/admin$/, aHome, { staff: true }],
   [/^#\/admin\/numeri$/, aNumeri, { admin: true }],
   [/^#\/admin\/chat$/, aChat, { admin: true }],
+  [/^#\/admin\/mese$/, aMese, { admin: true }],
+  [/^#\/admin\/almanacco$/, aAlmanacco, { admin: true }],
+  [/^#\/admin\/almanacco\/([\w-]+)$/, aAlmanaccoVoce, { admin: true }],
+  [/^#\/proponi$/, vProponi],
   [/^#\/admin\/settimana$/, aSettimana, { admin: true }],
   [/^#\/admin\/uscite$/, aUscite, { admin: true }],
   [/^#\/admin\/evento\/([\w-]+)$/, aEvento, { admin: true }],
@@ -554,7 +571,7 @@ async function caricaLuoghi(forza) {
 }
 
 async function vNotizie() {
-  const [b, luoghi] = await Promise.all([rpc('isc_bacheca'), caricaLuoghi()]);
+  const [b, luoghi, alm] = await Promise.all([rpc('isc_bacheca'), caricaLuoghi(), rpc('isc_almanacco_oggi').catch(() => null)]);
   const imp = S.imp;
   const evid = b.avvisi.filter(a => a.categoria === 'avviso' && a.in_evidenza);
   const altri = b.avvisi.filter(a => a.categoria === 'avviso' && !a.in_evidenza);
@@ -566,6 +583,7 @@ async function vNotizie() {
     ${inAttesa() ? boxApprovazione() : ''}${boxAltroTelefono()}
     ${sp === 'spente' || sp === 'iphone' ? cardPush(sp, true) : ''}
     ${evid.map(cardAvviso).join('')}
+    ${alm ? cardAlmanacco(alm) : ''}
     <p class="etich">Prossime uscite</p>
     ${b.uscite.length ? b.uscite.map(cardUscita).join('') : '<p class="muted">Nessuna uscita in programma per ora.</p>'}
     ${altri.length ? `<p class="etich">Avvisi</p>${altri.map(cardAvviso).join('')}` : ''}
@@ -662,6 +680,7 @@ async function vEvento(id) {
       ${e.iscrizioni_aperte && e.chiusura_iscrizioni ? `<p class="muted" style="margin:6px 0 0">Iscrizioni fino a ${esc(quando(e.chiusura_iscrizioni))}</p>` : ''}
     </div>` : ''}
     ${blocchiPersona(e)}
+    ${e.messaggio ? `<div class="card" style="margin-top:12px"><p class="testo" style="margin:0">${esc(e.messaggio)}</p></div>` : ''}
     ${e.quota_testo ? `<p><b>Quota:</b> ${esc(e.quota_testo)}</p>` : ''}
     ${e.istruttore ? `<p class="muted">Referente: ${esc(e.istruttore)}</p>` : ''}
     ${e.descrizione ? `<p class="etich">Informazioni</p><p class="testo">${esc(e.descrizione)}</p>` : ''}
@@ -682,6 +701,21 @@ async function vEvento(id) {
       ${staff() ? `<a class="btn sec pieno" href="#/admin/iscritti/${e.id}">Gestisci iscritti</a>` : ''}
     </div></div>`;
 }
+
+async function vProponi() {
+  return testata('Proponi per l\'almanacco', { indietro: '#/notizie' }) + `<div class="wrap sez">
+    <p>Conosci un detto veneto, una curiosità del territorio o una ricorrenza? Proponila: dopo l'approvazione del coordinatore comparirà in bacheca.</p>
+    <form data-form="proponi">
+      <label class="l">Tipo</label><select name="tipo"><option value="detto">Detto veneto</option><option value="curiosita">Curiosità del territorio</option><option value="ricorrenza">Accadde oggi</option><option value="altro">Altro</option></select>
+      <label class="l">Testo</label><textarea name="testo" required maxlength="1500" placeholder="es. Chi va pian va san e va lontan"></textarea>
+      <label class="l">Significato o spiegazione (facoltativo)</label><textarea name="significato" maxlength="1500"></textarea>
+      <label class="l">Titolo (facoltativo)</label><input name="titolo" maxlength="120">
+      <button class="btn pieno" style="margin-top:14px">Invia la proposta</button></form></div>`;
+}
+MODULI.proponi = async f => {
+  const ok = await lavora(async () => { await rpc('isc_almanacco_proponi', { p_tipo: f.tipo.value, p_titolo: f.titolo.value, p_testo: f.testo.value, p_significato: f.significato.value }); return true; });
+  if (ok) { toast('Grazie! La proposta è arrivata al coordinatore ✓', 5000); location.hash = '#/notizie'; }
+};
 
 async function eseguiIscrizione(id, socio, ruolo, sposta) {
   const b = $('#busy'); b.hidden = false;
@@ -1136,11 +1170,16 @@ const sopraStaff = () => `${nomeSaluto()} · ${admin() ? 'amministratore' : 'ist
 
 async function aHome() {
   const t = oggi();
-  const [eventi, attesa, compl] = await Promise.all([
+  const [eventi, attesa, compl, daCond] = await Promise.all([
     rpc('isc_elenco_eventi', { p_dal: t, p_al: piuGiorni(t, 20) }),
     admin() ? sb.from('isc_dispositivi').select('id', { count: 'exact', head: true }).eq('stato', 'in_attesa') : { count: 0 },
-    rpc('isc_compleanni', { p_giorni: 14 }).catch(() => [])
+    rpc('isc_compleanni', { p_giorni: 14 }).catch(() => []),
+    admin() ? rpc('isc_da_condividere').catch(() => []) : []
   ]);
+  const boxCond = daCond.length ? `<p class="etich">📤 Da condividere su WhatsApp</p>${daCond.map(e => `<div class="card riga">
+      <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${esc(dataBreve(e.data_inizio))} · uscito ${esc(quando(e.visibile_dal || e.data_inizio))}</p></div>
+      <button class="btn verde piccolo" data-act="condividiDaElenco" data-id="${e.id}">WhatsApp</button>
+      <button class="btn sec piccolo" data-act="giaCondiviso" data-id="${e.id}" title="Già condiviso">✓</button></div>`).join('')}` : '';
   const quandoC = g => g === 0 ? '<b>oggi</b>' : g === 1 ? 'domani' : `tra ${g} giorni`;
   const boxCompl = compl.length ? `<div class="card" style="border-left:6px solid var(--giallo)"><p class="tit">🎂 Compleanni dei prossimi 14 giorni</p>
     ${compl.map(c => `<p style="margin:6px 0">${esc(c.nome)} ${esc(c.cognome)} · ${esc(c.giorno)} (${quandoC(c.fra_giorni)}) · ${c.anni} anni</p>`).join('')}</div>` : '';
@@ -1148,8 +1187,11 @@ async function aHome() {
   const tile = (href, t1, t2, badge) => `<a class="tile" href="${href}">${badge ? `<span class="n">${badge}</span>` : ''}<span>${t1}</span><small>${t2}</small></a>`;
   return testata('Area coordinatore', { admin: true, sopra: sopraStaff() }) + `<div class="wrap sez">
     ${boxCompl}
+    ${boxCond}
     ${admin() ? `<div class="tiles">
-      ${tile('#/admin/settimana', 'Programma la settimana', 'Spunta e pubblica gli allenamenti')}
+      ${tile('#/admin/mese', 'Programma il mese', 'Bozze, locandine, post programmati')}
+      ${tile('#/admin/settimana', 'Programma la settimana', 'Spunta e pubblica subito')}
+      ${tile('#/admin/almanacco', 'Almanacco', 'Detti, curiosità, proposte dei soci')}
       ${tile('#/admin/uscite', 'Uscite', 'Crea e modifica, locandina e programma')}
       ${tile('#/admin/avvisi', 'Bacheca', 'Avvisi e informazioni utili')}
       ${tile('#/admin/soci', 'Soci', 'Elenco, importa ed esporta')}
@@ -1212,6 +1254,151 @@ AZ.esportaNumeri = async () => {
     foglio('Inattivi', st.inattivi, [['cognome', 'Cognome'], ['nome', 'Nome'], ['telefono', 'Telefono'], ['ruolo', 'Ruolo'], ['ultima', 'Ultima presenza'], ['giorni', 'Giorni']]);
     XLSX.writeFile(wb, `numeri-silewalking-${S.statPer.dal}_${S.statPer.al}.xlsx`);
   });
+};
+
+/* ---------- programma il mese ---------- */
+function etichettaPost(ev) {
+  if (!ev) return '';
+  if (ev.stato === 'bozza') return '<span class="pill att">Bozza</span>';
+  if (ev.stato === 'annullato') return '<span class="pill no">Annullato</span>';
+  if (ev.visibile_dal && new Date(ev.visibile_dal) > new Date()) return `<span class="pill">⏰ ${esc(dataBreve(ev.visibile_dal))} ${esc(ora(ev.visibile_dal))}</span>`;
+  return '<span class="pill">Pubblicato</span>';
+}
+async function aMese() {
+  if (!S.mese) { const d = new Date(); d.setDate(1); if (new Date().getDate() >= 15) d.setMonth(d.getMonth() + 1); S.mese = ymd(d); }
+  const r = await rpc('isc_anteprima_mese', { p_mese: S.mese });
+  const t = oggi();
+  const titolo = maiusc(fmt(S.mese + 'T12:00:00', { month: 'long', year: 'numeric' }));
+  const daPrep = r.allenamenti.filter(x => !x.evento && x.data >= t);
+  const selez = ev => ev && (ev.stato === 'bozza' || (ev.stato === 'pubblicato' && ev.visibile_dal && new Date(ev.visibile_dal) > new Date()));
+  let g = '', righe = '';
+  for (const x of r.allenamenti) {
+    if (x.data !== g) { g = x.data; righe += `<p class="etich" style="margin-top:14px">${esc(dataLunga(x.data + 'T12:00:00'))}</p>`; }
+    const icone = (x.evento ? (x.evento.locandina ? '🖼️' : '') + (x.evento.messaggio ? '✉️' : '') : (x.ha_locandina ? '🖼️' : '') + (x.ha_messaggio ? '✉️' : ''));
+    if (x.evento) {
+      righe += `<div class="card riga" style="padding:10px 12px">
+        ${selez(x.evento) ? `<input type="checkbox" name="ev" value="${x.evento.id}">` : ''}
+        <div class="cresce"><p class="tit">${esc(x.ora_inizio)} · ${esc(x.nome)}</p><p class="sub">${esc(x.luogo || '')} ${icone}</p></div>
+        ${etichettaPost(x.evento)}<a class="btn sec piccolo" href="#/admin/evento/${x.evento.id}">Apri</a></div>`;
+    } else {
+      const passato = x.data < t;
+      righe += `<label class="card riga" style="padding:10px 12px;${passato ? 'opacity:.5' : 'cursor:pointer'}">
+        <input type="checkbox" name="m" value="${x.modello_id}|${x.data}" ${x.spuntato && !passato ? 'checked' : ''} ${passato ? 'disabled' : ''}>
+        <div class="cresce"><p class="tit">${esc(x.ora_inizio)} · ${esc(x.nome)}</p><p class="sub">${esc(x.luogo || '')} · da preparare ${icone}</p></div></label>`;
+    }
+  }
+  return testata('Programma il mese', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <div class="card sett"><button class="btn sec piccolo" data-act="meseSposta" data-n="-1">‹</button><b>${esc(titolo)}</b><button class="btn sec piccolo" data-act="meseSposta" data-n="1">›</button></div>
+    <div class="box info"><b>Come funziona</b>1) Spunta gli allenamenti e premi <i>Prepara le bozze</i>: ognuno prende locandina e messaggio dal suo modello.
+      2) Apri le bozze per sostituire la locandina o ritoccare il testo. 3) Seleziona e scegli <i>Pubblica ora</i> oppure <i>Approva</i>: escono da soli all'orario impostato.</div>
+    ${!r.allenamenti.length ? '<div class="box attesa">Nessun modello attivo: crealo in <a href="#/admin/modelli">Modelli</a>.</div>' : ''}
+    <form data-form="preparaMese" id="formMese">${righe}
+      ${daPrep.length ? `<button class="btn pieno" style="margin-top:12px">Prepara le bozze degli allenamenti spuntati</button>` : ''}</form>
+    <div class="due" style="margin-top:10px"><button class="btn" data-act="pubblicaSelezionati" data-subito="1">📣 Pubblica ora i selezionati</button>
+      <button class="btn sec" data-act="pubblicaSelezionati" data-subito="0">⏰ Approva i selezionati</button></div>
+    <p class="muted">Seleziona con la casella le bozze (o i post programmati) da pubblicare. "Approva" li fa uscire all'orario impostato; se non c'è un orario escono subito.</p>
+    <p class="etich">Uscite del mese</p>
+    ${r.uscite.map(u => `<div class="card riga" style="padding:10px 12px">${selez(u) ? `<input type="checkbox" name="ev" value="${u.id}" form="formMese">` : ''}
+      <div class="cresce"><p class="tit">${esc(u.titolo)}</p><p class="sub">${esc(dataBreve(u.data_inizio))} ${u.locandina ? '🖼️' : ''}${u.messaggio ? '✉️' : ''}</p></div>
+      ${etichettaPost(u)}<a class="btn sec piccolo" href="#/admin/evento/${u.id}">Apri</a></div>`).join('') || '<p class="muted">Nessuna uscita in questo mese.</p>'}
+    <a class="btn sec pieno" href="#/admin/evento/nuova">+ Nuova uscita</a>
+    <p class="muted" style="margin-top:12px">🖼️ = locandina · ✉️ = messaggio. Per i default di ogni allenamento vai in <a href="#/admin/modelli">Modelli</a>.</p>
+  </div>`;
+}
+AZ.meseSposta = el => { const d = new Date(S.mese + 'T12:00:00'); d.setMonth(d.getMonth() + +el.dataset.n); S.mese = ymd(d); ridisegna(); };
+MODULI.preparaMese = async f => {
+  const scelte = $$('input[name=m]:checked', f).map(i => { const [modello_id, data] = i.value.split('|'); return { modello_id, data }; });
+  if (!scelte.length) return toast('Nessun allenamento spuntato');
+  const r = await lavora(() => rpc('isc_prepara_mese', { p_scelte: scelte }));
+  if (r) { toast(`Preparate ${r.create} bozze ✓ Ora controllale e pubblicale`, 5000); ridisegna(); }
+};
+AZ.pubblicaSelezionati = el => {
+  const ids = $$('input[name=ev]:checked').map(i => i.value);
+  AZ.pubblicaEventi({ dataset: { ids: ids.join(','), subito: el.dataset.subito } });
+};
+
+/* ---------- almanacco ---------- */
+const STATI_ALM = { proposta: 'Proposte dei soci', bozza: 'Bozze', approvato: 'Approvati', scartato: 'Scartati' };
+async function aAlmanacco() {
+  if (!S.almFiltro) S.almFiltro = 'proposta';
+  const [lista, oggiAlm] = await Promise.all([
+    tab(sb.from('isc_almanacco').select('*').order('creato_il', { ascending: false })),
+    rpc('isc_almanacco_oggi').catch(() => null)
+  ]);
+  if (!lista.some(a => a.stato === S.almFiltro) && lista.some(a => a.stato === 'bozza') && S.almFiltro === 'proposta') S.almFiltro = 'bozza';
+  const conta = k => lista.filter(a => a.stato === k).length;
+  const l = lista.filter(a => a.stato === S.almFiltro);
+  const voce = a => `<div class="card">
+    <p class="sub" style="margin:0 0 4px">${esc(TIPI_ALM[a.tipo])}${a.fonte ? ' · ' + esc(a.fonte) : ''}${a.data_programmata ? ' · ⏰ ' + esc(dataBreve(a.data_programmata + 'T12:00:00')) : ''}${a.mese ? ` · ogni ${a.giorno}/${a.mese}` : ''}${a.ultimo_mostrato ? ' · mostrato ' + esc(dataBreve(a.ultimo_mostrato + 'T12:00:00')) : ''}</p>
+    ${a.titolo ? `<p class="tit">${esc(a.titolo)}</p>` : ''}<p class="testo" style="margin:2px 0">${esc(a.testo)}</p>
+    ${a.significato ? `<p class="testo muted" style="margin:2px 0">${esc(a.significato)}</p>` : ''}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      <a class="btn sec piccolo" href="#/admin/almanacco/${a.id}">Modifica</a>
+      ${a.stato !== 'approvato' ? `<button class="btn piccolo" data-act="almStato" data-id="${a.id}" data-s="approvato">Approva</button>` : ''}
+      <button class="btn piccolo" data-act="almOggi" data-id="${a.id}">📣 Pubblica oggi</button>
+      <label class="btn sec piccolo" style="position:relative">⏰ Programma<input type="date" data-change="almProgramma" data-id="${a.id}" min="${oggi()}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+      ${a.stato !== 'scartato' ? `<button class="btn rosso piccolo" data-act="almStato" data-id="${a.id}" data-s="scartato">Scarta</button>` : ''}
+    </div></div>`;
+  return testata('Almanacco', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <p class="etich">Oggi in bacheca</p>${oggiAlm ? cardAlmanacco(oggiAlm) : '<p class="muted">Niente oggi: approva qualche contenuto o pubblicane uno.</p>'}
+    <div class="box info"><b>Come funziona</b>Le bozze e le proposte dei soci vanno <i>approvate</i> prima di uscire.
+      <b style="display:inline">📣 Pubblica oggi</b> lo mette subito in bacheca; <b style="display:inline">⏰ Programma</b> lo fa uscire nel giorno scelto.
+      Nei giorni senza niente di programmato esce a rotazione uno degli approvati.</div>
+    <a class="btn pieno" href="#/admin/almanacco/nuovo">+ Nuovo contenuto</a>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:14px 0">${Object.entries(STATI_ALM).map(([k, t]) => `<button class="btn piccolo ${S.almFiltro === k ? '' : 'sec'}" data-act="almFiltro" data-k="${k}">${t} (${conta(k)})</button>`).join('')}</div>
+    ${l.map(voce).join('') || '<p class="muted">Nessun contenuto qui.</p>'}</div>`;
+}
+AZ.almFiltro = el => { S.almFiltro = el.dataset.k; ridisegna(); };
+AZ.almStato = async el => {
+  const s = el.dataset.s;
+  const ok = await lavora(async () => { await tab(sb.from('isc_almanacco').update({ stato: s, approvato_il: s === 'approvato' ? new Date().toISOString() : null }).eq('id', el.dataset.id)); return true; });
+  if (ok) { toast(s === 'approvato' ? 'Approvato ✓' : 'Scartato'); ridisegna(); }
+};
+AZ.almOggi = async el => {
+  if (!confirm('Mettere questo contenuto in bacheca oggi, al posto di quello attuale?')) return;
+  const ok = await lavora(async () => { await rpc('isc_almanacco_pubblica_oggi', { p_id: el.dataset.id }); return true; });
+  if (ok) { toast('In bacheca da adesso ✓'); ridisegna(); }
+};
+CAMBI.almProgramma = async el => {
+  if (!el.value) return;
+  const ok = await lavora(async () => { await tab(sb.from('isc_almanacco').update({ data_programmata: el.value, stato: 'approvato', approvato_il: new Date().toISOString() }).eq('id', el.dataset.id)); return true; });
+  if (ok) { toast('Programmato per ' + dataBreve(el.value + 'T12:00:00') + ' ✓'); ridisegna(); }
+};
+async function aAlmanaccoVoce(id) {
+  const nuovo = id === 'nuovo';
+  const a = nuovo ? { tipo: 'detto', stato: 'bozza' } : await tab(sb.from('isc_almanacco').select('*').eq('id', id).single());
+  S.formAlm = a;
+  return testata(nuovo ? 'Nuovo contenuto' : 'Modifica contenuto', { admin: true, indietro: '#/admin/almanacco' }) + `<div class="wrap sez">
+    <form data-form="almanacco">
+      <label class="l">Tipo</label><select name="tipo">${Object.entries(TIPI_ALM).map(([k, t]) => `<option value="${k}" ${a.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <label class="l">Titolo (facoltativo)</label><input name="titolo" value="${esc(a.titolo || '')}">
+      <label class="l">Testo</label><textarea name="testo" required placeholder="es. Chi va pian va san e va lontan">${esc(a.testo || '')}</textarea>
+      <label class="l">Significato / spiegazione</label><textarea name="significato">${esc(a.significato || '')}</textarea>
+      <label class="l">Fonte</label><input name="fonte" value="${esc(a.fonte || '')}">
+      <div class="due"><div><label class="l">Esce il giorno</label><input type="date" name="data_programmata" value="${esc(a.data_programmata || '')}"></div>
+        <div><label class="l">Ricorrenza ogni anno (gg/mm)</label><input name="ricorrenza" placeholder="es. 8/12" value="${a.mese ? a.giorno + '/' + a.mese : ''}"></div></div>
+      <label class="l">Stato</label><select name="stato">${Object.entries(STATI_ALM).map(([k, t]) => `<option value="${k}" ${a.stato === k ? 'selected' : ''}>${t.replace(/ dei soci/, '')}</option>`).join('')}</select>
+      <button class="btn pieno" style="margin-top:14px">Salva</button></form>
+    ${!nuovo ? `<button class="btn rosso pieno" style="margin-top:12px" data-act="almElimina">Elimina definitivamente</button>` : ''}</div>`;
+}
+MODULI.almanacco = async f => {
+  let mese = null, giorno = null;
+  const ric = f.ricorrenza.value.trim();
+  if (ric) {
+    const m = ric.match(/^(\d{1,2})\s*[/.\-]\s*(\d{1,2})$/);
+    if (!m || +m[2] < 1 || +m[2] > 12 || +m[1] < 1 || +m[1] > 31) return toast('Ricorrenza: scrivi giorno/mese, es. 8/12');
+    giorno = +m[1]; mese = +m[2];
+  }
+  const p = { tipo: f.tipo.value, titolo: f.titolo.value.trim() || null, testo: f.testo.value.trim(), significato: f.significato.value.trim() || null,
+    fonte: f.fonte.value.trim() || null, data_programmata: f.data_programmata.value || null, mese, giorno, stato: f.stato.value };
+  if (p.stato === 'approvato' && !S.formAlm.approvato_il) p.approvato_il = new Date().toISOString();
+  const ok = await lavora(async () => { if (S.formAlm.id) await tab(sb.from('isc_almanacco').update(p).eq('id', S.formAlm.id)); else await tab(sb.from('isc_almanacco').insert(p)); return true; });
+  if (ok) { toast('Salvato ✓'); S.almFiltro = p.stato; location.hash = '#/admin/almanacco'; }
+};
+AZ.almElimina = async () => {
+  if (!confirm('Eliminare definitivamente questo contenuto?')) return;
+  const ok = await lavora(async () => { await tab(sb.from('isc_almanacco').delete().eq('id', S.formAlm.id)); return true; });
+  if (ok) location.hash = '#/admin/almanacco';
 };
 
 /* ---------- programma la settimana ---------- */
@@ -1354,6 +1541,12 @@ async function aEvento(id) {
     <label class="l">Per quanti minuti resta trattenuto</label><input type="number" min="1" name="ripensamento_minuti" value="${e.ripensamento_minuti ?? ''}" placeholder="${defMin} (valore generale)">
     <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${e.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
     <label class="l">Informazioni</label><textarea name="descrizione" placeholder="Descrizione, cosa sapere, come arrivare…">${esc(e.descrizione || '')}</textarea>
+    <p class="etich">Post</p>
+    <label class="l">Messaggio del post (nell'app e per WhatsApp)</label>
+    <textarea name="messaggio" placeholder="es. 🥾 Mercoledì 9 dicembre alle 20:00 camminata a Istrana. Vi aspettiamo!">${esc(e.messaggio || '')}</textarea>
+    <div class="due"><div><label class="l">Il post esce il</label><input type="datetime-local" name="visibile_dal" value="${aInput(e.visibile_dal)}"></div>
+      <div><label class="l">Il post sparisce il</label><input type="datetime-local" name="visibile_fino" value="${aInput(e.visibile_fino)}"></div></div>
+    <p class="muted">Lasciali vuoti per farlo uscire appena pubblicato e tenerlo visibile. Chi è iscritto continua a vederlo anche dopo che è sparito.</p>
     <p class="etich">Locandina</p>
     ${!usc ? '<p class="muted">Di solito è quella del modello; scegline un\'altra solo per questa data.</p>' : ''}
     ${e.locandina_path ? `<img src="${urlFile(e.locandina_path)}" alt="" style="max-width:160px;border-radius:10px;display:block">
@@ -1368,6 +1561,10 @@ async function aEvento(id) {
     <button class="btn pieno" style="margin-top:16px;font-size:18px">Salva</button>
   </form>
   ${!nuovo ? `<div class="stack" style="margin-top:14px">
+    ${statoPost(e) ? `<div class="box info" style="margin:0"><b>${esc(statoPost(e))}</b>Salva prima le modifiche, poi scegli come pubblicare.</div>` : ''}
+    ${e.stato === 'bozza' || (e.stato === 'pubblicato' && e.visibile_dal && new Date(e.visibile_dal) > new Date())
+      ? `<button class="btn pieno" data-act="pubblicaEventi" data-ids="${id}" data-subito="1">📣 Pubblica ora</button>
+         ${e.visibile_dal && new Date(e.visibile_dal) > new Date() && e.stato === 'bozza' ? `<button class="btn sec pieno" data-act="pubblicaEventi" data-ids="${id}" data-subito="0">⏰ Approva: esce ${esc(quando(e.visibile_dal))}</button>` : ''}` : ''}
     ${e.stato !== 'bozza' ? `<button class="btn verde pieno" data-act="condividiEventoAdmin">Condividi su WhatsApp</button>` : ''}
     <a class="btn sec pieno" href="#/admin/iscritti/${id}">Iscritti</a>
     ${e.stato !== 'annullato' ? `<button class="btn rosso pieno" data-act="annullaEvento" data-id="${id}">Annulla l'evento</button>` : ''}
@@ -1391,8 +1588,10 @@ MODULI.evento = async f => {
     apertura_iscrizioni: daInput(v('apertura_iscrizioni')), chiusura_iscrizioni: daInput(v('chiusura_iscrizioni')),
     aperto_ospiti: f.aperto_ospiti.checked, ripensamento_attivo: f.ripensamento_attivo.checked,
     ripensamento_minuti: v('ripensamento_minuti') === '' ? null : +v('ripensamento_minuti'),
-    istruttori_occupano_posti: f.istruttori_occupano_posti.checked
+    istruttori_occupano_posti: f.istruttori_occupano_posti.checked,
+    messaggio: v('messaggio') || null, visibile_dal: daInput(v('visibile_dal')), visibile_fino: daInput(v('visibile_fino'))
   };
+  if (p.visibile_fino && p.visibile_dal && p.visibile_fino <= p.visibile_dal) return toast('Il post sparirebbe prima di uscire');
   if (f.elements.stato) p.stato = v('stato');
   if (f.elements.quota_testo) p.quota_testo = v('quota_testo') || null;
   if (p.data_fine && p.data_fine < p.data_inizio) return toast('La fine è prima dell\'inizio');
@@ -1439,7 +1638,35 @@ MODULI.evento = async f => {
 };
 AZ.condividiEventoAdmin = async () => {
   const e = await lavora(() => rpc('isc_evento', { p_evento: S.formEvento.id }));
-  if (e) apriWhatsApp(testoEvento(e));
+  if (e) { apriWhatsApp(testoEvento(e)); rpc('isc_segna_condiviso', { p_evento: e.id }).catch(() => {}); }
+};
+// Stato del post: bozza, programmato, uscito
+function statoPost(e) {
+  if (e.stato === 'bozza') return 'Bozza: non visibile ai soci';
+  if (e.stato === 'annullato') return '';
+  if (e.visibile_dal && new Date(e.visibile_dal) > new Date()) return 'Programmato: esce ' + quando(e.visibile_dal);
+  if (e.visibile_fino && new Date(e.visibile_fino) <= new Date()) return 'Ritirato ' + quando(e.visibile_fino);
+  return '';
+}
+// A = pubblica ora · B = approva, esce all'orario impostato
+AZ.pubblicaEventi = async el => {
+  const ids = (el.dataset.ids || '').split(',').filter(Boolean);
+  const subito = el.dataset.subito === '1';
+  if (!ids.length) return toast('Nessun post selezionato');
+  if (!confirm(subito ? `Pubblicare adesso ${ids.length} post?` : `Approvare ${ids.length} post? Usciranno all'orario impostato.`)) return;
+  const r = await lavora(() => rpc('isc_pubblica_eventi', { p_ids: ids, p_subito: subito }));
+  if (r) { toast(subito ? `Pubblicati ${r.pubblicati} ✓` : `Approvati ${r.pubblicati}: usciranno da soli ✓`); ridisegna(); }
+};
+AZ.condividiDaElenco = async el => {
+  const e = await lavora(() => rpc('isc_evento', { p_evento: el.dataset.id }));
+  if (!e) return;
+  apriWhatsApp(testoEvento(e));
+  await rpc('isc_segna_condiviso', { p_evento: e.id }).catch(() => {});
+  el.closest('.card').remove();
+};
+AZ.giaCondiviso = async el => {
+  await lavora(() => rpc('isc_segna_condiviso', { p_evento: el.dataset.id }));
+  el.closest('.card').remove();
 };
 AZ.annullaEvento = async el => {
   const motivo = prompt('Motivo dell\'annullamento (comparirà in bacheca):', 'Maltempo');
@@ -1800,6 +2027,12 @@ async function aModello(id) {
       <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${m.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
       <label class="l">Gruppo "o l'uno o l'altro"</label><input name="gruppo_alternativo" value="${esc(m.gruppo_alternativo || '')}" placeholder="es. mer">
       <p class="muted">Scrivi la stessa parola su due modelli alla stessa ora (es. mercoledì cammino e mercoledì tecnica): ci si potrà iscrivere a uno solo dei due.</p>
+      <p class="etich">Post (per "Programma il mese")</p>
+      <label class="l">Messaggio di default</label>
+      <textarea name="messaggio_modello" placeholder="🥾 {giorno} {data} alle {ora}: {titolo} a {luogo}. Iscriviti qui: {link}">${esc(m.messaggio_modello || '')}</textarea>
+      <p class="muted">Segnaposto che si compilano da soli: {giorno} {data} {ora} {luogo} {ritrovo} {posti} {istruttore} {titolo} {link}</p>
+      <div class="due"><div><label class="l">Il post esce … giorni prima</label><input type="number" min="0" name="visibile_giorni_prima" value="${m.visibile_giorni_prima ?? ''}" placeholder="subito"></div>
+        <div><label class="l">alle ore</label><input type="time" name="visibile_ora" value="${esc((m.visibile_ora || '12:00').slice(0, 5))}"></div></div>
       <p class="etich">Locandina di default</p>
       <p class="muted">Viene messa su ogni allenamento di questo modello quando pubblichi la settimana. Sulla singola data puoi sostituirla.</p>
       ${m.locandina_path ? `<img src="${urlFile(m.locandina_path)}" alt="" style="max-width:160px;border-radius:10px;display:block">
@@ -1819,7 +2052,10 @@ MODULI.modello = async f => {
     apertura_giorni_prima: ap ? +f.apertura_giorni_prima.value : null, apertura_ora: ap ? f.apertura_ora.value : null,
     chiusura_giorni_prima: ch ? +f.chiusura_giorni_prima.value : 0, chiusura_ora: ch ? f.chiusura_ora.value : null,
     spuntato_di_default: f.spuntato_di_default.checked, aperto_ospiti: f.aperto_ospiti.checked, istruttori_occupano_posti: f.istruttori_occupano_posti.checked,
-    gruppo_alternativo: f.gruppo_alternativo.value.trim() || null, ordine: +f.ordine.value || 0, attivo: f.attivo.checked };
+    gruppo_alternativo: f.gruppo_alternativo.value.trim() || null, ordine: +f.ordine.value || 0, attivo: f.attivo.checked,
+    messaggio_modello: f.messaggio_modello.value.trim() || null,
+    visibile_giorni_prima: f.visibile_giorni_prima.value === '' ? null : +f.visibile_giorni_prima.value,
+    visibile_ora: f.visibile_giorni_prima.value === '' ? null : f.visibile_ora.value };
   const m = S.formModello;
   const ok = await lavora(async () => {
     let id = m.id;
