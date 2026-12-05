@@ -107,6 +107,36 @@ nav#nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;
 .spin{width:40px;height:40px;border:4px solid var(--chiaro);border-top-color:var(--blu);border-radius:50%;animation:gira 1s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
+nav#nav a{position:relative}
+nav#nav .bn{position:absolute;top:2px;left:50%;margin-left:6px;background:#00A884;color:#fff;border-radius:9px;font-size:11px;font-weight:800;padding:0 5px;line-height:17px;min-width:17px}
+.nonletti{background:#00A884;color:#fff;border-radius:11px;font-size:12px;font-weight:800;padding:2px 7px;flex-shrink:0}
+/* chat in stile WhatsApp */
+body.in-chat{padding-bottom:0}
+body.in-chat nav#nav{display:none!important}
+.chat{display:flex;flex-direction:column;height:100vh;height:100dvh;background:#EFEAE2}
+.chat-top{background:#0E5F8F;color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;flex-shrink:0}
+.chat-top a{color:#fff;text-decoration:none;font-size:26px;font-weight:800;line-height:1;padding:0 4px}
+.chat-top .t{flex:1;min-width:0}
+.chat-top .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-top .t span{font-size:12px;color:#DCEFF9}
+.chat-msgs{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:4px;-webkit-overflow-scrolling:touch}
+.bolla{max-width:82%;padding:6px 9px 5px;border-radius:9px;background:#fff;box-shadow:0 1px .5px rgba(0,0,0,.13);align-self:flex-start;word-wrap:break-word;overflow-wrap:anywhere;font-size:15.5px;line-height:1.35;cursor:pointer}
+.bolla .tx{white-space:pre-wrap}
+.bolla.mia{align-self:flex-end;background:#D9FDD3}
+.bolla.via{color:#667781;font-style:italic}
+.bolla .chi{font-size:13px;font-weight:800;margin-bottom:2px;white-space:nowrap}
+.bolla .ora{float:right;font-size:11px;color:#667781;margin:7px 0 -3px 12px}
+.bolla img{display:block;max-width:100%;max-height:300px;border-radius:6px;margin:2px 0}
+.bolla .cit{border-left:4px solid #06CF9C;background:rgba(0,0,0,.05);border-radius:6px;padding:4px 8px;font-size:13px;margin-bottom:4px;color:#54656F;white-space:normal}
+.azioni-msg{display:flex;gap:6px;margin-top:6px;white-space:normal}
+.azioni-msg button{font:inherit;font-size:13px;font-weight:800;border:0;border-radius:8px;padding:6px 10px;background:#F0F2F5;color:#0E5F8F;cursor:pointer}
+.giorno-chat{align-self:center;background:#fff;color:#54656F;font-size:12px;padding:5px 10px;border-radius:8px;margin:8px 0;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.chat-bar{display:flex;gap:6px;align-items:flex-end;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#F0F2F5;flex-shrink:0}
+.chat-bar textarea{flex:1;min-height:44px;max-height:140px;border-radius:22px;border:0;padding:11px 16px;resize:none;font-size:16px}
+.tondo{width:44px;height:44px;border-radius:22px;border:0;background:#00A884;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+.tondo.grigio{background:transparent;color:#54656F;font-size:22px}
+.risp-bar{background:#F0F2F5;padding:8px 10px 0;display:flex;gap:8px;align-items:center;flex-shrink:0}
+.risp-bar .cit{flex:1;border-left:4px solid #06CF9C;background:#fff;border-radius:6px;padding:4px 8px;font-size:13px;color:#54656F;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -128,13 +158,14 @@ const CFG = {
   key: 'sb_publishable_i8S8Iiv1ItVSsJEI15zVQw_TZPxNcmR',   // chiave pubblica: è fatta per stare qui
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
-  versione: '1.0'
+  vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
+  versione: '1.1'
 };
 const sb = supabase.createClient(CFG.url, CFG.key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'isc-sessione' }
 });
 
-const S = { io: null, n: 0, luoghi: null, tel: null, settLun: null, imp: null };
+const S = { io: null, n: 0, luoghi: null, tel: null, settLun: null, imp: null, canale: null, chat: null };
 const AZ = {}, MODULI = {}, CAMBI = {}, INPUT = {};
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -211,7 +242,14 @@ const staff = () => !!(S.io && S.io.staff);
 const admin = () => !!(S.io && S.io.staff === 'admin');
 const mioSocio = () => sociAttivi()[0]?.id || null;
 const nomeSaluto = () => sociAttivi().map(s => s.nome).join(' e ') || S.io?.ospite?.nome || '';
-async function aggiornaIo() { S.io = await rpc('isc_io'); S.imp = S.io.impostazioni || {}; }
+async function aggiornaIo() {
+  const prima = S.io ? (S.io.soci || []).map(s => s.id + s.stato_dispositivo).join() + S.io.staff : null;
+  S.io = await rpc('isc_io'); S.imp = S.io.impostazioni || {};
+  const dopo = (S.io.soci || []).map(s => s.id + s.stato_dispositivo).join() + S.io.staff;
+  if (prima !== dopo) sincronizzaPush();   // l'iscrizione alle notifiche segue la persona collegata
+  const nav = $('#nav .bn'), nl = S.io.chat_non_letti || 0;
+  if (nav && !nl) nav.remove(); else if (nav) nav.textContent = nl > 99 ? '99+' : nl;
+}
 function dopoAccesso() {
   let d = null;
   try { d = sessionStorage.getItem('isc-dopo'); sessionStorage.removeItem('isc-dopo'); } catch (e) { /* niente */ }
@@ -355,6 +393,7 @@ const ICONE = {
   allenamenti: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   uscite: '<svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg>',
   profilo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
   admin: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>'
 };
 function disegnaNav(h) {
@@ -362,10 +401,11 @@ function disegnaNav(h) {
   if (!riconosciuto() && !inAttesa() && !staff()) { nav.hidden = true; return; }
   const voci = [['#/notizie', 'Notizie', 'notizie']];
   if (!S.io.ospite || sociAttivi().length) voci.push(['#/allenamenti', 'Allenamenti', 'allenamenti']);
-  voci.push(['#/uscite', 'Uscite', 'uscite'], ['#/profilo', 'Profilo', 'profilo']);
+  voci.push(['#/uscite', 'Uscite', 'uscite'], ['#/chat', 'Chat', 'chat'], ['#/profilo', 'Profilo', 'profilo']);
   if (staff()) voci.push(['#/admin', 'Staff', 'admin']);
-  const attiva = h.startsWith('#/admin') ? '#/admin' : h.startsWith('#/evento') ? null : h;
-  nav.innerHTML = `<div class="in">${voci.map(([href, t, i]) => `<a href="${href}" class="${attiva === href ? 'on' : ''}">${ICONE[i]}${t}</a>`).join('')}</div>`;
+  const attiva = h.startsWith('#/admin') ? '#/admin' : h.startsWith('#/chat') ? '#/chat' : h.startsWith('#/evento') ? null : h;
+  const nl = S.io.chat_non_letti || 0;
+  nav.innerHTML = `<div class="in">${voci.map(([href, t, i]) => `<a href="${href}" class="${attiva === href ? 'on' : ''}">${ICONE[i]}${t}${i === 'chat' && nl ? `<span class="bn">${nl > 99 ? '99+' : nl}</span>` : ''}</a>`).join('')}</div>`;
   nav.hidden = false;
 }
 
@@ -378,7 +418,10 @@ const ROTTE = [
   [/^#\/uscite$/, vUscite],
   [/^#\/evento\/([\w-]+)$/, vEvento],
   [/^#\/profilo$/, vProfilo, { libero: true }],
+  [/^#\/chat$/, vChatElenco],
+  [/^#\/chat\/([\w-]+)$/, vChat],
   [/^#\/admin$/, aHome, { staff: true }],
+  [/^#\/admin\/numeri$/, aNumeri, { admin: true }],
   [/^#\/admin\/settimana$/, aSettimana, { admin: true }],
   [/^#\/admin\/uscite$/, aUscite, { admin: true }],
   [/^#\/admin\/evento\/([\w-]+)$/, aEvento, { admin: true }],
@@ -408,6 +451,8 @@ async function route() {
     if (opt.staff && !staff()) { location.hash = '#/accesso'; return; }
     if (opt.admin && !admin()) { location.hash = staff() ? '#/admin' : '#/accesso'; return; }
     const id = ++S.n;
+    chiudiCanale();
+    document.body.classList.toggle('in-chat', /^#\/chat\/./.test(h));
     disegnaNav(h);
     try {
       const out = await fn(...m.slice(1));
@@ -476,6 +521,7 @@ MODULI.collega = async f => {
   const io = await lavora(() => rpc('isc_collega_dispositivo', { p_telefono: S.tel, p_soci: ids, p_descrizione: descrizioneDispositivo() }));
   if (!io) return;
   S.io = io; S.imp = io.impostazioni || {};
+  sincronizzaPush();
   if (riconosciuto()) { toast('Benvenuto, ' + nomeSaluto() + '!'); dopoAccesso(); }
   else ridisegna();
 };
@@ -513,8 +559,11 @@ async function vNotizie() {
   const altri = b.avvisi.filter(a => a.categoria === 'avviso' && !a.in_evidenza);
   const info = b.avvisi.filter(a => a.categoria === 'info_utile');
   const nome = nomeSaluto();
+  const nonOra = +(leggiMem('isc-push-nonora') || 0);
+  const sp = riconosciuto() && Date.now() - nonOra > 14 * 864e5 ? await statoPush() : 'no';
   return testata('Notizie', { sopra: nome ? 'Ciao, ' + nome : 'Sile Walking' }) + `<div class="wrap sez">
     ${inAttesa() ? boxApprovazione() : ''}${boxAltroTelefono()}
+    ${sp === 'spente' || sp === 'iphone' ? cardPush(sp, true) : ''}
     ${evid.map(cardAvviso).join('')}
     <p class="etich">Prossime uscite</p>
     ${b.uscite.length ? b.uscite.map(cardUscita).join('') : '<p class="muted">Nessuna uscita in programma per ora.</p>'}
@@ -627,6 +676,7 @@ async function vEvento(id) {
       ${conf.length ? `<p class="muted" style="margin:6px 0 4px">Confermati (${conf.length})</p><div>${conf.map(chipP).join('')}</div>` : ''}
       ${att.length ? `<p class="muted" style="margin:6px 0 4px">In lista d'attesa (${att.length})</p><div>${att.map(chipP).join('')}</div>` : ''}` : ''}
     <div class="stack" style="margin-top:20px">
+      ${staff() || (e.miei || []).some(p => p.stato !== 'non_iscritto') ? `<a class="btn chiaro pieno" href="#/chat/${e.id}">💬 Chat dell'evento</a>` : ''}
       ${e.stato !== 'bozza' ? `<button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>` : ''}
       ${staff() ? `<a class="btn sec pieno" href="#/admin/iscritti/${e.id}">Gestisci iscritti</a>` : ''}
     </div></div>`;
@@ -678,8 +728,10 @@ async function vProfilo() {
   let email = '';
   if (!anonimo) { const { data } = await sb.auth.getUser(); email = data?.user?.email || ''; }
   const soci = S.io.soci;
+  const sp = riconosciuto() ? await statoPush() : 'no';
   return testata('Profilo') + `<div class="wrap sez">
     ${boxAltroTelefono()}
+    ${cardPush(sp, false)}
     ${soci.length ? `<p class="etich">Questo telefono è collegato a</p>${soci.map(s => `<div class="card riga">
         <div class="avatar">${esc((s.nome[0] || '') + (s.cognome[0] || ''))}</div>
         <div class="cresce"><p class="tit">${esc(s.nome)} ${esc(s.cognome)}</p>
@@ -711,6 +763,223 @@ AZ.scollega = async () => {
   if (!io) return;
   S.io = io; location.hash = '#/benvenuto';
 };
+
+/* =====================================================================
+   CHAT degli eventi (stile WhatsApp)
+   ===================================================================== */
+function chiudiCanale() { if (S.canale) { sb.removeChannel(S.canale); S.canale = null; } }
+const COLORI_NOMI = ['#1F7AE0', '#C2185B', '#2E7D32', '#E65100', '#6A1B9A', '#00838F', '#AD1457', '#5D4037', '#283593', '#9E7600'];
+const coloreNome = n => COLORI_NOMI[[...String(n)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORI_NOMI.length];
+const mioMessaggio = m => (m.socio_id && (S.io.soci || []).some(s => s.id === m.socio_id)) || (m.ospite_id && S.io.ospite?.id === m.ospite_id);
+
+async function vChatElenco() {
+  const l = await rpc('isc_chat_elenco');
+  S.io.chat_non_letti = l.reduce((a, c) => a + (c.non_letti || 0), 0);
+  disegnaNav('#/chat');
+  return testata('Chat', { sopra: 'Una chat per ogni allenamento e uscita a cui sei iscritto' }) + `<div class="wrap sez">
+    ${l.length ? l.map(c => `<a class="card riga" href="#/chat/${c.id}" style="padding:10px 12px">
+        <div class="data"><span class="g">${giornoSigla(c.data_inizio)}</span><span class="n">${giornoNum(c.data_inizio)}</span></div>
+        <div class="cresce"><p class="tit" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.titolo)}</p>
+          <p class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.ultimo ? `<b>${esc(c.ultimo.autore)}:</b> ${esc(c.ultimo.testo)}` : 'Nessun messaggio: scrivi tu per primo'}</p></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${c.ultimo ? `<span class="muted" style="font-size:12px">${esc(ora(c.ultimo.creato_il))}</span>` : ''}${c.non_letti ? `<span class="nonletti">${c.non_letti}</span>` : ''}</div></a>`).join('')
+      : '<div class="vuoto">Nessuna chat per ora.<br>Quando ti iscrivi a un allenamento o a un\'uscita trovi qui la sua chat.</div>'}</div>`;
+}
+
+async function caricaMessaggi(id, prima) {
+  let q = sb.from('isc_messaggi').select('*').eq('evento_id', id).order('creato_il', { ascending: false }).limit(60);
+  if (prima) q = q.lt('creato_il', prima);
+  return (await tab(q)).reverse();
+}
+async function firmaFoto(paths) {
+  const nuovi = paths.filter(p => p && !S.chat.urls[p]);
+  if (!nuovi.length) return;
+  const { data } = await sb.storage.from('isc-chat').createSignedUrls(nuovi, 3600 * 6);
+  (data || []).forEach(x => { if (x.signedUrl) S.chat.urls[x.path] = x.signedUrl; });
+}
+async function vChat(id) {
+  const [e, msgs] = await Promise.all([rpc('isc_evento', { p_evento: id }), caricaMessaggi(id)]);
+  S.chat = { id, e, msgs, urls: {}, risp: null, aperto: null, tutti: msgs.length < 60 };
+  await firmaFoto(msgs.filter(m => !m.eliminato).map(m => m.foto_path));
+  return {
+    html: `<div class="chat">
+      <div class="chat-top"><a href="#/chat" aria-label="Indietro">‹</a>
+        <div class="t"><b>${esc(e.titolo)}</b><span>${esc(maiusc(quandoEvento(e)))}</span></div>
+        <a href="#/evento/${e.id}" style="font-size:14px;font-weight:800">Info</a></div>
+      <div class="chat-msgs" id="msgs"></div>
+      <div class="risp-bar" id="rispBar" hidden><div class="cit" id="rispTesto"></div><button class="tondo grigio" data-act="chatAnnullaRisp" aria-label="Annulla risposta">✕</button></div>
+      <form class="chat-bar" data-form="chatInvia">
+        <label class="tondo grigio" aria-label="Foto" style="cursor:pointer">📷<input type="file" accept="image/*" data-change="chatFoto" hidden></label>
+        <textarea name="testo" rows="1" placeholder="Messaggio" data-input="chatCresci" maxlength="2000"></textarea>
+        <button class="tondo" aria-label="Invia">➤</button></form></div>`,
+    dopo: () => { disegnaMessaggi(true); apriCanale(id); segnaLetto(id); }
+  };
+}
+function segnaLetto(id) {
+  rpc('isc_chat_letto', { p_evento: id }).then(() => aggiornaIo()).catch(() => {});
+}
+function htmlMessaggio(m) {
+  const mia = mioMessaggio(m);
+  if (m.eliminato) return `<div class="bolla via ${mia ? 'mia' : ''}">${mia ? '' : `<div class="chi" style="color:${coloreNome(m.autore)}">${esc(m.autore)}</div>`}🚫 Messaggio eliminato<span class="ora">${ora(m.creato_il)}</span></div>`;
+  const r = m.risposta_a ? S.chat.msgs.find(x => x.id === m.risposta_a) : null;
+  const puoi = mia || staff();
+  return [
+    `<div class="bolla ${mia ? 'mia' : ''}" data-act="chatTocca" data-id="${m.id}">`,
+    mia ? '' : `<div class="chi" style="color:${coloreNome(m.autore)}">${esc(m.autore)}${m.da_staff ? ' · staff' : ''}</div>`,
+    r ? `<div class="cit"><b>${esc(r.autore)}</b><br>${esc((r.eliminato ? 'Messaggio eliminato' : (r.testo || '📷 Foto')).slice(0, 120))}</div>` : '',
+    m.foto_path && S.chat.urls[m.foto_path] ? `<a href="${S.chat.urls[m.foto_path]}" target="_blank" rel="noopener" data-act="nulla"><img src="${S.chat.urls[m.foto_path]}" alt="Foto" loading="lazy"></a>` : '',
+    m.testo ? `<span class="tx">${esc(m.testo)}</span>` : '',
+    `<span class="ora">${ora(m.creato_il)}</span>`,
+    S.chat.aperto === m.id ? `<div class="azioni-msg"><button data-act="chatRispondi" data-id="${m.id}">Rispondi</button>${m.testo ? `<button data-act="chatCopia" data-id="${m.id}">Copia</button>` : ''}${puoi ? `<button data-act="chatElimina" data-id="${m.id}" style="color:#B42318">Elimina</button>` : ''}</div>` : '',
+    '</div>'
+  ].join('');
+}
+function disegnaMessaggi(inFondo) {
+  const box = $('#msgs');
+  if (!box || !S.chat) return;
+  const vicino = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  let html = S.chat.tutti ? '' : `<button class="giorno-chat" data-act="chatPrecedenti" style="border:0;cursor:pointer">Carica i messaggi precedenti</button>`;
+  if (!S.chat.msgs.length) html += `<div class="giorno-chat">Nessun messaggio. Scrivi tu per primo!</div>`;
+  let g = '';
+  for (const m of S.chat.msgs) {
+    const d = giornoIso(m.creato_il);
+    if (d !== g) { g = d; html += `<div class="giorno-chat">${d === oggi() ? 'Oggi' : d === piuGiorni(oggi(), -1) ? 'Ieri' : esc(dataLunga(m.creato_il))}</div>`; }
+    html += htmlMessaggio(m);
+  }
+  box.innerHTML = html;
+  if (inFondo || vicino) box.scrollTop = box.scrollHeight;
+}
+function apriCanale(id) {
+  chiudiCanale();
+  S.canale = sb.channel('chat-' + id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'isc_messaggi', filter: `evento_id=eq.${id}` }, async p => {
+      if (!S.chat || S.chat.id !== id || !p.new || !p.new.id) return;
+      const m = p.new, i = S.chat.msgs.findIndex(x => x.id === m.id);
+      if (i >= 0) S.chat.msgs[i] = m; else S.chat.msgs.push(m);
+      if (m.foto_path && !m.eliminato) await firmaFoto([m.foto_path]);
+      disegnaMessaggi(false);
+      if (document.visibilityState === 'visible') segnaLetto(id);
+    })
+    .subscribe();
+}
+async function aggiornaChat() {
+  const nuovi = await caricaMessaggi(S.chat.id);
+  const ids = new Set(S.chat.msgs.map(m => m.id));
+  nuovi.forEach(m => { const i = S.chat.msgs.findIndex(x => x.id === m.id); if (i >= 0) S.chat.msgs[i] = m; else S.chat.msgs.push(m); });
+  if (nuovi.some(m => !ids.has(m.id))) S.chat.msgs.sort((a, b) => a.creato_il.localeCompare(b.creato_il));
+  await firmaFoto(nuovi.filter(m => !m.eliminato).map(m => m.foto_path));
+  disegnaMessaggi(true);
+}
+async function inviaMessaggio(testo, foto) {
+  const c = S.chat;
+  await rpc('isc_chat_invia', { p_evento: c.id, p_testo: testo || null, p_foto: foto || null, p_risposta_a: c.risp });
+  c.risp = null; $('#rispBar').hidden = true;
+  await aggiornaChat();
+}
+MODULI.chatInvia = async f => {
+  const testo = f.testo.value.trim();
+  if (!testo) return;
+  f.testo.value = ''; INPUT.chatCresci(f.testo);
+  try { await inviaMessaggio(testo, null); }
+  catch (e) { f.testo.value = testo; toast(e.message, 5000); }
+};
+CAMBI.chatFoto = async el => {
+  const file = el.files[0];
+  el.value = '';
+  if (!file) return;
+  await lavora(async () => {
+    const blob = await comprimi(file, 1280);
+    const p = `chat/${S.chat.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+    const { error } = await sb.storage.from('isc-chat').upload(p, blob, { contentType: blob.type, upsert: false });
+    if (error) throw new Error('Caricamento foto: ' + error.message);
+    const t = $('form[data-form=chatInvia] textarea');
+    const testo = t.value.trim(); t.value = '';
+    await inviaMessaggio(testo, p);
+  });
+};
+INPUT.chatCresci = el => { el.style.height = 'auto'; el.style.height = Math.min(140, el.scrollHeight) + 'px'; };
+AZ.chatTocca = el => { S.chat.aperto = S.chat.aperto === el.dataset.id ? null : el.dataset.id; disegnaMessaggi(false); };
+AZ.nulla = el => { window.open(el.href, '_blank'); };
+AZ.chatRispondi = el => {
+  const m = S.chat.msgs.find(x => x.id === el.dataset.id);
+  S.chat.risp = m.id; S.chat.aperto = null;
+  $('#rispTesto').innerHTML = `<b>${esc(m.autore)}</b> ${esc(m.testo || '📷 Foto')}`;
+  $('#rispBar').hidden = false; disegnaMessaggi(false);
+  $('form[data-form=chatInvia] textarea').focus();
+};
+AZ.chatAnnullaRisp = () => { S.chat.risp = null; $('#rispBar').hidden = true; };
+AZ.chatCopia = el => { const m = S.chat.msgs.find(x => x.id === el.dataset.id); copia(m.testo || ''); S.chat.aperto = null; disegnaMessaggi(false); };
+AZ.chatElimina = async el => {
+  if (!confirm('Eliminare il messaggio per tutti?')) return;
+  const ok = await lavora(async () => { await rpc('isc_chat_elimina', { p_messaggio: el.dataset.id }); return true; });
+  if (ok) { S.chat.aperto = null; await aggiornaChat(); }
+};
+AZ.chatPrecedenti = async () => {
+  const prima = S.chat.msgs[0]?.creato_il;
+  const vecchi = await lavora(() => caricaMessaggi(S.chat.id, prima));
+  if (!vecchi) return;
+  S.chat.tutti = vecchi.length < 60;
+  S.chat.msgs = vecchi.concat(S.chat.msgs);
+  await firmaFoto(vecchi.filter(m => !m.eliminato).map(m => m.foto_path));
+  const box = $('#msgs'), h = box.scrollHeight;
+  disegnaMessaggi(false); box.scrollTop = box.scrollHeight - h;
+};
+
+/* =====================================================================
+   NOTIFICHE PUSH
+   ===================================================================== */
+const pushSupportato = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
+const suIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const installata = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }
+async function iscrizionePush() {
+  if (!pushSupportato()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? await reg.pushManager.getSubscription() : null;
+}
+async function statoPush() {
+  if (!pushSupportato()) return suIphone() && !installata() ? 'iphone' : 'no';
+  if (await iscrizionePush()) return 'attive';
+  return Notification.permission === 'denied' ? 'negate' : 'spente';
+}
+// Dopo un cambio di persona/account, la stessa iscrizione del browser va riassegnata
+async function sincronizzaPush() {
+  try {
+    const sub = await iscrizionePush();
+    if (!sub) return;
+    const j = sub.toJSON();
+    await rpc('isc_push_registra', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  } catch (e) { console.warn(e); }
+}
+AZ.attivaPush = async () => {
+  const ok = await lavora(async () => {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error('Permesso non concesso: puoi riattivarlo dalle impostazioni del browser');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.vapid) });
+    const j = sub.toJSON();
+    await rpc('isc_push_registra', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    return true;
+  });
+  if (ok) { toast('Notifiche attivate ✓'); ridisegna(); }
+};
+AZ.disattivaPush = async () => {
+  const ok = await lavora(async () => {
+    const sub = await iscrizionePush();
+    if (sub) { await rpc('isc_push_rimuovi', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    return true;
+  });
+  if (ok) { toast('Notifiche disattivate'); ridisegna(); }
+};
+AZ.nonOraPush = el => { scriviMem('isc-push-nonora', String(Date.now())); el.closest('.card').remove(); };
+function cardPush(stato, breve) {
+  if (stato === 'attive') return breve ? '' : `<div class="card"><p class="tit">🔔 Notifiche attive</p><p class="sub">Ti avvisiamo se sali dalla lista d'attesa, se un evento viene annullato e per i messaggi della chat.</p>
+    <button class="btn sec pieno" style="margin-top:10px" data-act="disattivaPush">Disattiva le notifiche</button></div>`;
+  if (stato === 'iphone') return `<div class="card"><p class="tit">🔔 Notifiche su iPhone</p><p class="sub">Per riceverle aggiungi prima l'app alla schermata Home (tasto Condividi → <i>Aggiungi alla schermata Home</i>), poi aprila da lì e torna qui.</p></div>`;
+  if (stato === 'negate') return breve ? '' : `<div class="card"><p class="tit">🔕 Notifiche bloccate</p><p class="sub">Le hai bloccate in passato: per riattivarle tocca il lucchetto accanto all'indirizzo (o le impostazioni del browser) e consenti le notifiche.</p></div>`;
+  if (stato === 'spente') return `<div class="card"><p class="tit">🔔 Attiva le notifiche</p><p class="sub">Ti avvisiamo se sali dalla lista d'attesa, se un allenamento viene annullato e per i messaggi della chat.</p>
+    <div class="due" style="margin-top:10px"><button class="btn" data-act="attivaPush">Attiva</button>${breve ? '<button class="btn sec" data-act="nonOraPush">Non ora</button>' : ''}</div></div>`;
+  return '';
+}
 
 /* ---------- accesso staff ---------- */
 async function vAccesso() {
@@ -779,13 +1048,18 @@ const sopraStaff = () => `${nomeSaluto()} · ${admin() ? 'amministratore' : 'ist
 
 async function aHome() {
   const t = oggi();
-  const [eventi, attesa] = await Promise.all([
+  const [eventi, attesa, compl] = await Promise.all([
     rpc('isc_elenco_eventi', { p_dal: t, p_al: piuGiorni(t, 20) }),
-    admin() ? sb.from('isc_dispositivi').select('id', { count: 'exact', head: true }).eq('stato', 'in_attesa') : { count: 0 }
+    admin() ? sb.from('isc_dispositivi').select('id', { count: 'exact', head: true }).eq('stato', 'in_attesa') : { count: 0 },
+    rpc('isc_compleanni', { p_giorni: 14 }).catch(() => [])
   ]);
+  const quandoC = g => g === 0 ? '<b>oggi</b>' : g === 1 ? 'domani' : `tra ${g} giorni`;
+  const boxCompl = compl.length ? `<div class="card" style="border-left:6px solid var(--giallo)"><p class="tit">🎂 Compleanni dei prossimi 14 giorni</p>
+    ${compl.map(c => `<p style="margin:6px 0">${esc(c.nome)} ${esc(c.cognome)} · ${esc(c.giorno)} (${quandoC(c.fra_giorni)}) · ${c.anni} anni</p>`).join('')}</div>` : '';
   const nAtt = attesa.count || 0;
   const tile = (href, t1, t2, badge) => `<a class="tile" href="${href}">${badge ? `<span class="n">${badge}</span>` : ''}<span>${t1}</span><small>${t2}</small></a>`;
   return testata('Area coordinatore', { admin: true, sopra: sopraStaff() }) + `<div class="wrap sez">
+    ${boxCompl}
     ${admin() ? `<div class="tiles">
       ${tile('#/admin/settimana', 'Programma la settimana', 'Spunta e pubblica gli allenamenti')}
       ${tile('#/admin/uscite', 'Uscite', 'Crea e modifica, locandina e programma')}
@@ -795,6 +1069,7 @@ async function aHome() {
       ${tile('#/admin/modelli', 'Modelli', 'Allenamenti ricorrenti')}
       ${tile('#/admin/luoghi', 'Luoghi', 'Ritrovi e Google Maps')}
       ${tile('#/admin/impostazioni', 'Impostazioni', 'Regole, testi e staff')}
+      ${tile('#/admin/numeri', 'Numeri per la Giunta', 'Presenze e statistiche, Excel')}
     </div>` : ''}
     <p class="etich">Prossimi eventi</p>
     ${eventi.length ? eventi.map(e => {
@@ -807,6 +1082,48 @@ async function aHome() {
     }).join('') : '<p class="muted">Nessun evento nei prossimi giorni.</p>'}
   </div>`;
 }
+
+/* ---------- numeri per la Giunta ---------- */
+async function aNumeri() {
+  const t = oggi(), y = +t.slice(0, 4), m = +t.slice(5, 7);
+  if (!S.statPer) S.statPer = { dal: `${m >= 9 ? y : y - 1}-09-01`, al: t };
+  const { dal, al } = S.statPer;
+  const st = await rpc('isc_statistiche', { p_dal: dal, p_al: al });
+  S.stat = st;
+  const somma = (l, k) => l.reduce((a, x) => a + (+x[k] || 0), 0);
+  const all = st.eventi.filter(e => e.tipo === 'allenamento'), usc = st.eventi.filter(e => e.tipo === 'uscita');
+  const tabella = (righe, colonne) => righe.length ? `<div style="overflow-x:auto"><table class="tabella"><tr>${colonne.map(c => `<th>${c[1]}</th>`).join('')}</tr>
+    ${righe.map(r => `<tr>${colonne.map(c => `<td>${esc(r[c[0]] ?? '')}</td>`).join('')}</tr>`).join('')}</table></div>` : '<p class="muted">Nessun dato.</p>';
+  const persone = [['cognome', 'Cognome'], ['nome', 'Nome'], ['presenze', 'Pres.'], ['allenamenti', 'All.'], ['uscite', 'Usc.'], ['ultima', 'Ultima']];
+  return testata('Numeri per la Giunta', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
+    <form data-form="periodoNumeri" class="card"><div class="due"><div><label class="l" style="margin-top:0">Dal</label><input type="date" name="dal" value="${dal}"></div>
+      <div><label class="l" style="margin-top:0">Al</label><input type="date" name="al" value="${al}"></div></div>
+      <button class="btn sec pieno" style="margin-top:10px">Aggiorna</button></form>
+    <p class="muted">Conta i presenti dove è stato fatto l'appello ("c'era"), altrimenti gli iscritti confermati. Camminatori e istruttori sono separati.</p>
+    <div class="card"><p style="margin:0">Allenamenti: <b>${all.length}</b> · presenze camminatori <b>${somma(all, 'camminatori')}</b> · istruttori <b>${somma(all, 'istruttori')}</b><br>
+      Uscite: <b>${usc.length}</b> · presenze camminatori <b>${somma(usc, 'camminatori')}</b> · istruttori <b>${somma(usc, 'istruttori')}</b></p></div>
+    <button class="btn verde pieno" data-act="esportaNumeri">Scarica l'Excel</button>
+    <p class="etich">Per mese</p>${tabella(st.mesi, [['mese', 'Mese'], ['tipo', 'Tipo'], ['eventi', 'Eventi'], ['camminatori', 'Cammin.'], ['istruttori', 'Istrutt.'], ['ospiti', 'Ospiti']])}
+    <p class="etich">Camminatori più assidui</p>${tabella(st.camminatori.slice(0, 20), persone)}
+    <p class="etich">Istruttori</p>${tabella(st.istruttori, persone)}
+    <p class="etich">Non partecipano da più di ${st.giorni_inattivita} giorni (${st.inattivi.length})</p>${tabella(st.inattivi, [['cognome', 'Cognome'], ['nome', 'Nome'], ['telefono', 'Telefono'], ['ultima', 'Ultima volta']])}
+  </div>`;
+}
+MODULI.periodoNumeri = f => { S.statPer = { dal: f.dal.value, al: f.al.value }; ridisegna(); };
+AZ.esportaNumeri = async () => {
+  await lavora(async () => {
+    await caricaScript(CFG.xlsx);
+    const st = S.stat, wb = XLSX.utils.book_new();
+    const foglio = (nome, righe, col) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(righe.map(r => Object.fromEntries(col.map(([k, t]) => [t, r[k] ?? ''])))), nome);
+    const pers = [['cognome', 'Cognome'], ['nome', 'Nome'], ['presenze', 'Presenze'], ['allenamenti', 'Allenamenti'], ['uscite', 'Uscite'], ['ultima', 'Ultima presenza']];
+    foglio('Eventi', st.eventi.map(e => ({ ...e, appello: e.appello ? 'sì' : 'no' })), [['data', 'Data'], ['tipo', 'Tipo'], ['titolo', 'Titolo'], ['luogo', 'Luogo'], ['camminatori', 'Camminatori'], ['istruttori', 'Istruttori'], ['ospiti', 'Ospiti'], ['appello', 'Appello fatto']]);
+    foglio('Per mese', st.mesi, [['mese', 'Mese'], ['tipo', 'Tipo'], ['eventi', 'Eventi'], ['camminatori', 'Camminatori'], ['istruttori', 'Istruttori'], ['ospiti', 'Ospiti']]);
+    foglio('Camminatori', st.camminatori, pers);
+    foglio('Istruttori', st.istruttori, pers);
+    foglio('Inattivi', st.inattivi, [['cognome', 'Cognome'], ['nome', 'Nome'], ['telefono', 'Telefono'], ['ruolo', 'Ruolo'], ['ultima', 'Ultima presenza'], ['giorni', 'Giorni']]);
+    XLSX.writeFile(wb, `numeri-silewalking-${S.statPer.dal}_${S.statPer.al}.xlsx`);
+  });
+};
 
 /* ---------- programma la settimana ---------- */
 async function aSettimana() {
@@ -1132,6 +1449,8 @@ async function aAvviso(id) {
       <label class="l">Immagine</label>
       ${a.immagine_path ? `<img src="${urlFile(a.immagine_path)}" alt="" style="max-width:160px;border-radius:10px;display:block"><label class="check"><input type="checkbox" name="togli_img"> Togli l'immagine</label>` : ''}
       <input type="file" name="img" accept="image/*">
+      ${a.notificato_il ? `<p class="muted">🔔 Notifica inviata ${esc(quando(a.notificato_il))}</p>`
+        : `<label class="check"><input type="checkbox" name="notifica"> 🔔 Invia anche come notifica a tutti (una volta sola, appena salvi)</label>`}
       <button class="btn pieno" style="margin-top:16px">Salva</button></form>
     ${!nuovo ? `<button class="btn rosso pieno" style="margin-top:12px" data-act="eliminaAvviso">Elimina l'avviso</button>` : ''}</div>`;
 }
@@ -1151,6 +1470,7 @@ MODULI.avviso = async f => {
       await tab(sb.from('isc_avvisi').update({ immagine_path: null }).eq('id', id));
       await togliFile(a.immagine_path);
     }
+    if (f.notifica && f.notifica.checked) await rpc('isc_notifica_avviso', { p_avviso: id });
     return true;
   });
   if (ok) { toast('Salvato ✓'); location.hash = '#/admin/avvisi'; }
@@ -1190,6 +1510,7 @@ async function aSocio(id) {
         <div><label class="l">Cognome</label><input name="cognome" required value="${esc(s.cognome || '')}"></div></div>
       <label class="l">Telefono</label><input name="telefono" type="tel" value="${esc(s.telefono || '')}" placeholder="333 123 4567">
       <label class="l">Email</label><input name="email" type="email" value="${esc(s.email || '')}">
+      <label class="l">Data di nascita</label><input name="data_nascita" type="date" value="${esc(s.data_nascita || '')}">
       <div class="due"><div><label class="l">Stagione</label><input name="stagione" value="${esc(s.stagione || '')}"></div>
         <div><label class="l">Ruolo</label><select name="ruolo"><option value="socio" ${s.ruolo === 'socio' ? 'selected' : ''}>Socio</option><option value="istruttore" ${s.ruolo === 'istruttore' ? 'selected' : ''}>Istruttore</option></select></div></div>
       <label class="l">Codice esterno (es. Golee)</label><input name="id_esterno" value="${esc(s.id_esterno || '')}">
@@ -1199,6 +1520,7 @@ async function aSocio(id) {
 }
 MODULI.socio = async f => {
   const p = { nome: f.nome.value.trim(), cognome: f.cognome.value.trim(), telefono: f.telefono.value.trim() || null, email: f.email.value.trim() || null,
+    data_nascita: f.data_nascita.value || null,
     stagione: f.stagione.value.trim() || null, ruolo: f.ruolo.value, id_esterno: f.id_esterno.value.trim() || null, note: f.note.value.trim() || null, attivo: f.attivo.checked };
   const s = S.formSocio;
   const ok = await lavora(async () => {
@@ -1210,7 +1532,7 @@ MODULI.socio = async f => {
 AZ.esportaSoci = async () => {
   await lavora(async () => {
     await caricaScript(CFG.xlsx);
-    const righe = S.soci.map(s => ({ Nome: s.nome, Cognome: s.cognome, Telefono: s.telefono || '', Email: s.email || '', Stagione: s.stagione || '',
+    const righe = S.soci.map(s => ({ Nome: s.nome, Cognome: s.cognome, Telefono: s.telefono || '', Email: s.email || '', 'Data di nascita': s.data_nascita || '', Stagione: s.stagione || '',
       Ruolo: s.ruolo, Attivo: s.attivo ? 'sì' : 'no', 'Codice esterno': s.id_esterno || '', Note: s.note || '' }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(righe), 'Soci');
@@ -1224,6 +1546,7 @@ const CAMPI_IMPORT = [
   ['cognome', 'Cognome', true, ['cognome', 'surname', 'last name']],
   ['telefono', 'Telefono / cellulare', false, ['cellulare', 'telefono', 'tel', 'cell', 'mobile', 'numero di telefono', 'telefono cellulare', 'recapito telefonico']],
   ['email', 'Email', false, ['email', 'e-mail', 'mail', 'posta elettronica', 'indirizzo email']],
+  ['data_nascita', 'Data di nascita', false, ['data di nascita', 'data nascita', 'nascita', 'nato il', 'nata il', 'nato/a il', 'compleanno', 'data_nascita']],
   ['stagione', 'Stagione', false, ['stagione', 'stagione sportiva', 'anno']],
   ['id_esterno', 'Codice esterno (Golee / tessera)', false, ['id', 'codice', 'tessera', 'n. tessera', 'numero tessera', 'codice socio', 'id golee', 'matricola', 'codice tesserato']],
   ['ruolo', 'Ruolo (socio / istruttore)', false, ['ruolo', 'qualifica']]
@@ -1241,7 +1564,7 @@ CAMBI.fileImport = async el => {
   if (!file) return;
   const ok = await lavora(async () => {
     await caricaScript(CFG.xlsx);
-    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
     const ws = wb.Sheets[wb.SheetNames[0]];
     const tutte = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).filter(r => r.some(c => String(c).trim() !== ''));
     if (tutte.length < 2) throw new Error('Il file sembra vuoto');
@@ -1276,7 +1599,8 @@ function righeImport(f) {
     const o = {};
     for (const [k, i] of Object.entries(mappa_)) {
       let v = r[i];
-      if (typeof v === 'number') v = Number.isInteger(v) ? String(v) : String(v);
+      if (v instanceof Date) v = ymd(new Date(v.getTime() + 12 * 3600e3));   // celle data di Excel → AAAA-MM-GG
+      else if (typeof v === 'number') v = String(v);
       o[k] = String(v ?? '').trim();
     }
     return o;
@@ -1581,11 +1905,13 @@ async function avvio() {
   route();
 }
 // Al ritorno sull'app (es. dopo ore in background) aggiorna i dati
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.io && !$('form:focus-within')) {
-    const h = location.hash;
-    if (!h.startsWith('#/admin/') || h.startsWith('#/admin/iscritti')) route();
-  }
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !S.io) return;
+  const h = location.hash;
+  if (h.startsWith('#/chat/') && S.chat) { aggiornaChat().catch(() => {}); segnaLetto(S.chat.id); return; }
+  if ($('form:focus-within')) return;
+  try { await aggiornaIo(); } catch (e) { /* rete assente */ }
+  if (!h.startsWith('#/admin/') || h.startsWith('#/admin/iscritti')) route();
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('service-worker.js').catch(() => {});
 avvio();

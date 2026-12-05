@@ -2,9 +2,10 @@
 // Pagina e file dell'app: prima la rete (così gli aggiornamenti arrivano subito), poi la copia salvata.
 // Immagini pubbliche (locandine, foto): prima la copia salvata, per risparmiare traffico.
 // Le chiamate al database non vengono mai salvate.
-const VERSIONE = 'isc-app-v1';
+// Notifiche push: le mostra e, al tocco, apre l'app sulla pagina giusta.
+const VERSIONE = 'isc-app-v2';
 const IMMAGINI = 'isc-img';
-const GUSCIO = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const GUSCIO = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-240.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(GUSCIO)).then(() => self.skipWaiting()));
@@ -40,4 +41,28 @@ self.addEventListener('fetch', e => {
         .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
     );
   }
+});
+
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { corpo: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titolo || 'Sile Walking', {
+    body: d.corpo || '',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    data: { url: d.url || '#/notizie' }
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL('./' + ((e.notification.data && e.notification.data.url) || ''), self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(lista => {
+    for (const c of lista) {
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.navigate(url); return c.focus(); }
+    }
+    return clients.openWindow(url);
+  }));
 });
