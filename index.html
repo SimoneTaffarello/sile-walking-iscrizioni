@@ -137,6 +137,23 @@ body.in-chat nav#nav{display:none!important}
 .tondo.grigio{background:transparent;color:#54656F;font-size:22px}
 .risp-bar{background:#F0F2F5;padding:8px 10px 0;display:flex;gap:8px;align-items:center;flex-shrink:0}
 .risp-bar .cit{flex:1;border-left:4px solid #06CF9C;background:#fff;border-radius:6px;padding:4px 8px;font-size:13px;color:#54656F;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* caratteri grandi (Profilo → Caratteri grandi): tutta la pagina più grande del 20% e testi grigi più scuri */
+html.grande{--grigio:#3E4C55;--bordo:#6FB3D6}
+html.grande #app{zoom:1.2}
+html.grande body.in-chat #app{zoom:1}
+html.grande body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+html.grande .thumb{width:72px}
+html.grande .locandina{max-height:calc(83svh - 75px)}
+html.grande nav#nav a{font-size:14px}
+html.grande nav#nav svg{width:28px;height:28px}
+html.grande #toast{font-size:18px;bottom:calc(100px + env(safe-area-inset-bottom))}
+html.grande .bolla{font-size:18px}
+html.grande .bolla .chi,html.grande .bolla .cit,html.grande .risp-bar .cit{font-size:15px}
+html.grande .bolla .ora,html.grande .giorno-chat{font-size:13px}
+html.grande .chat-top .t b,html.grande .chat-bar textarea{font-size:18px}
+html.grande .chat-top .t span{font-size:14px}
+.passo{width:40px;height:40px;border-radius:20px;background:var(--blu);color:#fff;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.esempio{margin-top:12px;padding:10px;border:2px dashed var(--bordo);border-radius:12px;background:var(--fondo);pointer-events:none}
 </style>
 </head>
 <body>
@@ -159,8 +176,12 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.2'
+  versione: '1.4'
 };
+// Caratteri grandi: scelta salvata su questo telefono, applicata prima di disegnare
+function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function scriviMem(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* archiviazione non disponibile */ } }
+document.documentElement.classList.toggle('grande', leggiMem('isc-grande') === '1');
 const sb = supabase.createClient(CFG.url, CFG.key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'isc-sessione' }
 });
@@ -201,8 +222,6 @@ function quandoEvento(e) {
     return `da ${dataBreve(e.data_inizio)} a ${dataBreve(e.data_fine)} · partenza ${ora(e.data_inizio)}`;
   return `${dataLunga(e.data_inizio)} · ore ${ora(e.data_inizio)}`;
 }
-function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function scriviMem(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* archiviazione non disponibile */ } }
 
 async function rpc(nome, args = {}) {
   const { data, error } = await sb.rpc(nome, args);
@@ -242,6 +261,9 @@ const staff = () => !!(S.io && S.io.staff);
 const admin = () => !!(S.io && S.io.staff === 'admin');
 const mioSocio = () => sociAttivi()[0]?.id || null;
 const nomeSaluto = () => sociAttivi().map(s => s.nome).join(' e ') || S.io?.ospite?.nome || '';
+// Parti dell'app che si accendono un po' alla volta (Impostazioni → Parti dell'app visibili ai soci)
+const blocco = k => S.imp?.['blocco_' + k] === true;
+const casa = () => blocco('notizie') ? '#/notizie' : (!S.io?.ospite || sociAttivi().length) ? '#/allenamenti' : '#/uscite';
 async function aggiornaIo() {
   const prima = S.io ? (S.io.soci || []).map(s => s.id + s.stato_dispositivo).join() + S.io.staff : null;
   S.io = await rpc('isc_io'); S.imp = S.io.impostazioni || {};
@@ -253,7 +275,7 @@ async function aggiornaIo() {
 function dopoAccesso() {
   let d = null;
   try { d = sessionStorage.getItem('isc-dopo'); sessionStorage.removeItem('isc-dopo'); } catch (e) { /* niente */ }
-  location.hash = d || '#/notizie';
+  location.hash = d || casa();
 }
 function descrizioneDispositivo() {
   const u = navigator.userAgent;
@@ -315,7 +337,7 @@ function testoEvento(e) {
   return r.join('\n');
 }
 function testoAnnullato(e, motivo) {
-  return `❌ *ANNULLATO*: ${e.titolo}\n📅 ${maiusc(quandoEvento(e))}${motivo ? `\nMotivo: ${motivo}` : ''}\n\n${linkApp('#/notizie')}`;
+  return `❌ *ANNULLATO*: ${e.titolo}\n📅 ${maiusc(quandoEvento(e))}${motivo ? `\nMotivo: ${motivo}` : ''}\n\n${linkApp('#/evento/' + e.id)}`;
 }
 
 /* ---------- pezzi di interfaccia ---------- */
@@ -325,7 +347,7 @@ function testata(titolo, o = {}) {
     ${o.sopra ? `<p class="sopra">${esc(o.sopra)}</p>` : ''}<h1>${esc(titolo)}</h1></div></header>`;
 }
 function boxApprovazione() {
-  return `<div class="box attesa"><b>Telefono in attesa di conferma</b>Il tuo numero risulta già collegato a un altro telefono, quindi questo va confermato dal coordinatore. Appena approvato potrai iscriverti.<br><br>Sei un coordinatore o un istruttore? Non serve aspettare: <a href="#/accesso">entra con la tua email e password</a>.</div>`;
+  return `<div class="box attesa"><b>Telefono in attesa di conferma</b>Il coordinatore deve confermare questo telefono: appena approvato potrai iscriverti. Se ti ha mandato un link personale su WhatsApp, toccalo: entri subito.<br><br>Sei un coordinatore o un istruttore? Non serve aspettare: <a href="#/accesso">entra con la tua email e password</a>.</div>`;
 }
 function boxAltroTelefono() {
   const n = (S.io?.soci || []).reduce((a, s) => a + (s.altri_in_attesa || 0), 0);
@@ -477,10 +499,12 @@ const ICONE = {
 };
 function disegnaNav(h) {
   const nav = $('#nav');
-  if (!riconosciuto() && !inAttesa() && !staff()) { nav.hidden = true; return; }
-  const voci = [['#/notizie', 'Notizie', 'notizie']];
+  if (!riconosciuto() && !staff()) { nav.hidden = true; return; }
+  const voci = blocco('notizie') ? [['#/notizie', 'Notizie', 'notizie']] : [];
   if (!S.io.ospite || sociAttivi().length) voci.push(['#/allenamenti', 'Allenamenti', 'allenamenti']);
-  voci.push(['#/uscite', 'Uscite', 'uscite'], ['#/chat', 'Chat', 'chat'], ['#/profilo', 'Profilo', 'profilo']);
+  voci.push(['#/uscite', 'Uscite', 'uscite']);
+  if (blocco('chat')) voci.push(['#/chat', 'Chat', 'chat']);
+  voci.push(['#/profilo', 'Profilo', 'profilo']);
   if (staff()) voci.push(['#/admin', 'Staff', 'admin']);
   const attiva = h.startsWith('#/admin') ? '#/admin' : h.startsWith('#/chat') ? '#/chat' : h.startsWith('#/evento') ? null : h;
   const nl = S.io.chat_non_letti || 0;
@@ -492,20 +516,22 @@ const ROTTE = [
   [/^#\/benvenuto$/, vBenvenuto, { libero: true }],
   [/^#\/ospite$/, vOspite, { libero: true }],
   [/^#\/accesso$/, vAccesso, { libero: true }],
-  [/^#\/notizie$/, vNotizie],
+  [/^#\/aiuto$/, vAiuto, { libero: true }],
+  [/^#\/entra\/(\w+)$/, vEntra, { libero: true }],
+  [/^#\/notizie$/, vNotizie, { blocco: 'notizie' }],
   [/^#\/allenamenti$/, vAllenamenti],
   [/^#\/uscite$/, vUscite],
   [/^#\/evento\/([\w-]+)$/, vEvento],
   [/^#\/profilo$/, vProfilo, { libero: true }],
-  [/^#\/chat$/, vChatElenco],
-  [/^#\/chat\/([\w-]+)$/, vChat],
+  [/^#\/chat$/, vChatElenco, { blocco: 'chat' }],
+  [/^#\/chat\/([\w-]+)$/, vChat, { blocco: 'chat' }],
   [/^#\/admin$/, aHome, { staff: true }],
   [/^#\/admin\/numeri$/, aNumeri, { admin: true }],
   [/^#\/admin\/chat$/, aChat, { admin: true }],
   [/^#\/admin\/mese$/, aMese, { admin: true }],
   [/^#\/admin\/almanacco$/, aAlmanacco, { admin: true }],
   [/^#\/admin\/almanacco\/([\w-]+)$/, aAlmanaccoVoce, { admin: true }],
-  [/^#\/proponi$/, vProponi],
+  [/^#\/proponi$/, vProponi, { blocco: 'almanacco' }],
   [/^#\/admin\/settimana$/, aSettimana, { admin: true }],
   [/^#\/admin\/uscite$/, aUscite, { admin: true }],
   [/^#\/admin\/evento\/([\w-]+)$/, aEvento, { admin: true }],
@@ -524,16 +550,17 @@ const ROTTE = [
 ];
 
 async function route() {
-  const h = location.hash || '#/notizie';
+  const h = location.hash || casa();
   for (const [re, fn, opt = {}] of ROTTE) {
     const m = h.match(re);
     if (!m) continue;
-    if (!opt.libero && !riconosciuto() && !inAttesa() && !staff()) {
+    if (!opt.libero && !riconosciuto() && !staff()) {
       try { sessionStorage.setItem('isc-dopo', h); } catch (e) { /* niente */ }
       location.hash = '#/benvenuto'; return;
     }
     if (opt.staff && !staff()) { location.hash = '#/accesso'; return; }
     if (opt.admin && !admin()) { location.hash = staff() ? '#/admin' : '#/accesso'; return; }
+    if (opt.blocco && !blocco(opt.blocco)) { location.hash = casa(); return; }
     const id = ++S.n;
     chiudiCanale();
     document.body.classList.toggle('in-chat', /^#\/chat\/./.test(h));
@@ -553,7 +580,7 @@ async function route() {
     }
     return;
   }
-  location.hash = riconosciuto() || inAttesa() ? '#/notizie' : '#/benvenuto';
+  location.hash = riconosciuto() || staff() ? casa() : '#/benvenuto';
 }
 const ridisegna = () => route();
 
@@ -568,8 +595,11 @@ async function vBenvenuto() {
       <h1 style="font-size:32px">Iscrizioni allenamenti e uscite</h1>
       <p style="margin:10px 0 0;color:#DCEFF9">Ti riconosciamo una volta sola: poi basta un tocco per iscriverti.</p></div></header>
     <div class="wrap sez">
+      ${bottoneCaratteri()}
       ${inAttesa() ? boxApprovazione() : ''}
-      ${riconosciuto() ? `<div class="box info"><b>Questo telefono è già collegato</b>Puoi collegare un'altra persona che usa lo stesso numero, oppure <a href="#/notizie">tornare alle notizie</a>.</div>` : ''}
+      ${riconosciuto() ? `<div class="box info"><b>Questo telefono è già collegato</b>Puoi collegare un'altra persona che usa lo stesso numero, oppure <a href="${casa()}">tornare all'app</a>.</div>` : ''}
+      ${riconosciuto() ? '' : `<div class="box info"><b>Hai ricevuto un link dal coordinatore?</b>Toccalo nella chat di WhatsApp: entri subito, senza scrivere niente.</div>
+      <p class="etich">Non hai il link?</p>`}
       <form data-form="cerca">
         <label class="l" for="tel" style="font-size:15px">Il tuo numero di telefono</label>
         <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="333 123 4567" required style="font-size:20px;padding:14px 16px">
@@ -578,6 +608,7 @@ async function vBenvenuto() {
         <button class="btn pieno" style="font-size:18px">Cerca il mio nome</button>
       </form>
       <div id="trovati"></div>
+      <a class="btn chiaro pieno" href="#/aiuto" style="margin-top:20px">❓ Come funziona? Leggi la guida</a>
       <p class="muted" style="margin-top:28px">Non sei socio? ${ospiti ? `<a href="#/ospite">Entra come ospite</a> per iscriverti alle uscite aperte. ` : ''}Il numero si usa solo per le iscrizioni dell'associazione.</p>
       <p class="muted"><a href="#/accesso">Accesso coordinatori</a></p>
     </div>`;
@@ -638,7 +669,7 @@ async function caricaLuoghi(forza) {
 }
 
 async function vNotizie() {
-  const [b, luoghi, alm] = await Promise.all([rpc('isc_bacheca'), caricaLuoghi(), rpc('isc_almanacco_oggi').catch(() => null)]);
+  const [b, luoghi, alm] = await Promise.all([rpc('isc_bacheca'), caricaLuoghi(), blocco('almanacco') ? rpc('isc_almanacco_oggi').catch(() => null) : null]);
   const imp = S.imp;
   const evid = b.avvisi.filter(a => a.categoria === 'avviso' && a.in_evidenza);
   const altri = b.avvisi.filter(a => a.categoria === 'avviso' && !a.in_evidenza);
@@ -668,6 +699,7 @@ async function vAllenamenti() {
   const lista = (await rpc('isc_elenco_eventi', { p_dal: t, p_al: piuGiorni(t, 13) })).filter(e => e.tipo === 'allenamento');
   let html = testata('Allenamenti', { sopra: nomeSaluto() ? 'Ciao, ' + nomeSaluto() : '' }) + '<div class="wrap sez">';
   if (inAttesa()) html += boxApprovazione();
+  if (!blocco('notizie')) html += boxAltroTelefono();
   if (!lista.length) html += '<div class="vuoto">Nessun allenamento pubblicato per ora.<br>Di solito la settimana esce qualche giorno prima.</div>';
   let giorno = '';
   for (const e of lista) {
@@ -681,7 +713,7 @@ async function vAllenamenti() {
 async function vUscite() {
   const lista = (await rpc('isc_elenco_eventi', { p_dal: oggi() })).filter(e => e.tipo === 'uscita');
   return testata('Uscite', { sopra: 'Domenicali e di più giorni' }) + `<div class="wrap sez">
-    ${inAttesa() ? boxApprovazione() : ''}
+    ${inAttesa() ? boxApprovazione() : ''}${blocco('notizie') ? '' : boxAltroTelefono()}
     ${lista.length ? lista.map(cardUscita).join('') : '<div class="vuoto">Nessuna uscita in programma per ora.</div>'}</div>`;
 }
 
@@ -763,11 +795,66 @@ async function vEvento(id) {
       ${conf.length ? `<p class="muted" style="margin:6px 0 4px">Confermati (${conf.length})</p><div>${conf.map(chipP).join('')}</div>` : ''}
       ${att.length ? `<p class="muted" style="margin:6px 0 4px">In lista d'attesa (${att.length})</p><div>${att.map(chipP).join('')}</div>` : ''}` : ''}
     <div class="stack" style="margin-top:20px">
-      ${staff() || (e.miei || []).some(p => p.stato !== 'non_iscritto') ? `<a class="btn chiaro pieno" href="#/chat/${e.id}">💬 Chat dell'evento</a>` : ''}
+      ${blocco('chat') && (staff() || (e.miei || []).some(p => p.stato !== 'non_iscritto')) ? `<a class="btn chiaro pieno" href="#/chat/${e.id}">💬 Chat dell'evento</a>` : ''}
       ${e.stato !== 'bozza' ? `<button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>` : ''}
       ${staff() ? `<a class="btn sec pieno" href="#/admin/iscritti/${e.id}">Gestisci iscritti</a>` : ''}
     </div></div>`;
 }
+
+// Caratteri grandi: proposto al primo accesso e in Profilo
+function bottoneCaratteri() {
+  const g = document.documentElement.classList.contains('grande');
+  return `<button class="btn sec pieno" data-act="caratteri" style="margin-bottom:12px">${g ? 'Aa  Torna ai caratteri normali' : '<span style="font-size:22px">Aa</span>  Caratteri più grandi'}</button>`;
+}
+AZ.caratteri = () => {
+  const g = !document.documentElement.classList.contains('grande');
+  document.documentElement.classList.toggle('grande', g);
+  scriviMem('isc-grande', g ? '1' : '0');
+  ridisegna();
+};
+
+// Link personale mandato dal coordinatore: collega questo telefono al socio con un tocco
+async function vEntra(codice) {
+  history.replaceState(null, '', location.pathname + '#/entrando');   // il codice non resta nella cronologia
+  try {
+    const io = await rpc('isc_entra_con_invito', { p_codice: codice, p_descrizione: descrizioneDispositivo() });
+    S.io = io; S.imp = io.impostazioni || {};
+    sincronizzaPush();
+    toast('Benvenuto, ' + nomeSaluto() + '! ✓', 5000);
+    setTimeout(() => { location.hash = casa(); }, 0);
+    return '';
+  } catch (e) {
+    return testata('Entra', { sopra: 'Sile Walking · Iscrizioni' }) + `<div class="wrap sez">
+      <div class="box err"><b>Non riesco a farti entrare</b>${esc(e.message)}</div>
+      ${riconosciuto() ? `<a class="btn pieno" href="${casa()}">Vai agli allenamenti</a>` : `<a class="btn sec pieno" href="#/benvenuto">Entra con il numero di telefono</a>`}</div>`;
+  }
+}
+
+// Guida "Come si usa": si apre anche senza essere riconosciuti, così si può mandare nel gruppo
+async function vAiuto() {
+  const passo = (n, titolo, testo, esempio = '') => `<div class="card"><div class="riga" style="align-items:flex-start">
+    <div class="passo">${n}</div><div class="cresce"><p class="tit" style="font-size:18px">${titolo}</p><p style="margin:4px 0 0">${testo}</p></div></div>
+    ${esempio ? `<div class="esempio" aria-hidden="true">${esempio}</div>` : ''}</div>`;
+  return testata('Come si usa', { indietro: riconosciuto() ? '#/profilo' : '#/benvenuto', sopra: 'Sile Walking · Iscrizioni' }) + `<div class="wrap sez">
+    <p style="font-size:18px;margin-top:0">Bastano pochi tocchi. Ecco come fare.</p>
+    ${passo(1, 'Apri il link', 'Nel gruppo WhatsApp trovi un messaggio con un <b>link blu</b>. Toccalo: si apre l\'app.',
+      `<div style="background:#D9FDD3;border-radius:9px;padding:8px 10px">🥾 <b>Allenamenti della settimana</b><br><span style="color:#027EB5;text-decoration:underline">simonetaffarello.github.io/…</span></div>`)}
+    ${passo(2, 'Solo la prima volta: il tuo link personale', 'Il coordinatore ti manda in privato su WhatsApp un <b>link tutto tuo</b>. Toccalo: sei dentro. Il telefono si ricorda di te, non dovrai più farlo. Il link vale una volta sola: non girarlo ad altri.',
+      `<div style="background:#fff;border-radius:9px;padding:8px 10px;box-shadow:0 1px .5px rgba(0,0,0,.13)">Ciao Mario! 👋 Questo è il tuo link personale…<br><span style="color:#027EB5;text-decoration:underline">simonetaffarello.github.io/…/entra/…</span></div>`)}
+    ${passo(3, 'Tocca «Ci sono»', 'Apri l\'allenamento o l\'uscita e tocca <b>Ci sono</b>. Quando vedi <b>Ci sei ✓</b> sei iscritto.',
+      `<div class="btn pieno" style="font-size:18px">Ci sono</div><div class="box ok" style="margin-bottom:0"><b>Ci sei ✓</b>Il tuo posto è confermato.</div>`)}
+    ${passo(4, 'Posti finiti?', 'Il pulsante diventa <b>Mettimi in lista d\'attesa</b>. Se qualcuno si cancella, entri tu al suo posto, da solo.')}
+    ${passo(5, 'Non puoi più venire?', 'Apri l\'allenamento o l\'uscita e tocca <b>Mi cancello</b>. Il posto passa subito a chi aspetta.',
+      `<div class="btn rosso pieno">Mi cancello</div>`)}
+    <p class="etich">Consigli</p>
+    ${bottoneCaratteri()}
+    <div class="card"><p class="tit">Hai bisogno di aiuto?</p><p style="margin:4px 0 0">Scrivi in privato a un coordinatore su WhatsApp: ti aiuta volentieri.</p></div>
+    <div class="stack" style="margin-top:16px">
+      <a class="btn pieno" style="font-size:18px" href="${riconosciuto() ? casa() : '#/benvenuto'}">${riconosciuto() ? 'Vai agli allenamenti' : 'Inizia'}</a>
+      <button class="btn verde pieno" data-act="condividiGuida">Manda la guida su WhatsApp</button>
+    </div></div>`;
+}
+AZ.condividiGuida = () => apriWhatsApp(`❓ *Come iscriversi agli allenamenti e alle uscite*\nUna guida in 5 passi: ${linkApp('#/aiuto')}`);
 
 async function vProponi() {
   return testata('Proponi per l\'almanacco', { indietro: '#/notizie' }) + `<div class="wrap sez">
@@ -833,6 +920,8 @@ async function vProfilo() {
   const sp = riconosciuto() ? await statoPush() : 'no';
   return testata('Profilo') + `<div class="wrap sez">
     ${boxAltroTelefono()}
+    ${bottoneCaratteri()}
+    <a class="btn chiaro pieno" href="#/aiuto" style="margin-bottom:12px">❓ Come si usa l'app</a>
     ${cardPush(sp, false)}
     ${soci.length ? `<p class="etich">Questo telefono è collegato a</p>${soci.map(s => `<div class="card riga">
         <div class="avatar">${esc((s.nome[0] || '') + (s.cognome[0] || ''))}</div>
@@ -1899,8 +1988,30 @@ async function aSocio(id) {
       <label class="l">Codice esterno (es. Golee)</label><input name="id_esterno" value="${esc(s.id_esterno || '')}">
       <label class="l">Note</label><textarea name="note">${esc(s.note || '')}</textarea>
       <label class="check"><input type="checkbox" name="attivo" ${s.attivo ? 'checked' : ''}> Attivo (se tolto, non può più iscriversi; lo storico resta)</label>
-      <button class="btn pieno" style="margin-top:12px">Salva</button></form></div>`;
+      <button class="btn pieno" style="margin-top:12px">Salva</button></form>
+    ${!nuovo && s.attivo ? `<p class="etich">Accesso all'app</p>
+    <div class="card" id="invito"><p style="margin:0 0 10px">Crea un link personale da mandare in privato su WhatsApp: toccandolo, ${esc(s.nome)} entra subito nell'app. Vale una volta sola e scade se non usato; un link nuovo annulla il precedente.</p>
+      <button class="btn verde pieno" data-act="creaInvito" data-id="${s.id}">Crea il link d'accesso</button></div>` : ''}</div>`;
 }
+AZ.creaInvito = async el => {
+  const r = await lavora(() => rpc('isc_crea_invito', { p_socio: el.dataset.id }));
+  if (!r) return;
+  const link = linkApp('#/entra/' + r.codice);
+  const durata = r.ore % 24 ? r.ore + ' ore' : r.ore === 24 ? '1 giorno' : r.ore / 24 + ' giorni';
+  const testo = `Ciao ${r.nome}! 👋
+Questo è il tuo link personale per l'app delle iscrizioni di Sile Walking. Toccalo una volta e sei dentro: il telefono si ricorderà di te.
+
+${link}
+
+Il link vale ${durata} ed è solo tuo: non inoltrarlo.`;
+  const num = (r.telefono || '').replace(/\D/g, '');
+  S.invito = testo;
+  // link vero (non window.open dopo l'attesa) così il telefono non lo blocca
+  $('#invito').innerHTML = `<div class="box ok" style="margin-top:0"><b>Link pronto ✓</b>Valido fino a ${esc(quando(r.scade_il))}.</div>
+    <div class="stack">${num ? `<a class="btn verde pieno" href="https://wa.me/${num}?text=${encodeURIComponent(testo)}" target="_blank" rel="noopener">Manda a ${esc(r.nome)} su WhatsApp</a>` : '<p class="muted" style="margin:0">Il socio non ha un numero: copia il messaggio e mandalo tu.</p>'}
+      <button class="btn sec pieno" data-act="copiaInvito">Copia il messaggio</button></div>`;
+};
+AZ.copiaInvito = () => copia(S.invito);
 MODULI.socio = async f => {
   const p = { nome: f.nome.value.trim(), cognome: f.cognome.value.trim(), telefono: f.telefono.value.trim() || null, email: f.email.value.trim() || null,
     data_nascita: f.data_nascita.value || null,
@@ -2190,7 +2301,11 @@ const IMPOSTAZIONI = [
   ['giorni_inattivita', 'Statistiche: soci inattivi dopo quanti giorni (versione 2)', 'num'],
   ['contatti', 'Contatti (in Informazioni utili)', 'area'],
   ['testo_regole', 'Regole del gruppo', 'area'],
-  ['testo_privacy', 'Informativa privacy', 'area']
+  ['testo_privacy', 'Informativa privacy', 'area'],
+  ['invito_ore', "Link d'accesso personale: valido per quante ore se non usato (massimo 168 = 7 giorni)", 'num'],
+  ['blocco_notizie', "Parti dell'app visibili ai soci: Notizie (bacheca e avvisi)", 'bool'],
+  ['blocco_chat', "Parti dell'app visibili ai soci: Chat degli eventi", 'bool'],
+  ['blocco_almanacco', "Parti dell'app visibili ai soci: Almanacco (dentro le Notizie)", 'bool']
 ];
 async function aImpostazioni() {
   const [righe, staff_, soci] = await Promise.all([

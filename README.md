@@ -31,6 +31,12 @@ Nel pannello Supabase → SQL Editor, eseguire in ordine:
 5. `05_correzioni_priorita_nomi.sql`
 6. `06_permessi_tabelle.sql`
 7. `07_keepalive_protezione_staff.sql`
+8. `08_locandina_modelli.sql`
+9. `09_chat_notifiche_compleanni_statistiche.sql`
+10. `10_chat_archivio.sql`
+11. `11_programmazione_almanacco.sql`
+12. `12_blocchi_app.sql` (interruttori Notizie / Chat / Almanacco, spenti all'inizio)
+13. `13_link_accesso.sql` (link d'accesso personale; chi non è riconosciuto non legge nulla)
 
 Facoltativi: `90_dati_prova.sql` (dati finti marcati `[PROVA]`) e `91_pulizia_dati_prova.sql` (li rimuove).
 
