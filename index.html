@@ -400,6 +400,72 @@ function cardAlmanacco(a) {
     <a href="#/proponi" class="muted" style="font-size:13px;display:inline-block;margin-top:8px">✍️ Proponi un detto o una curiosità</a></div>`;
 }
 
+/* ---------- memoria dei campi: suggerimenti degli ultimi valori usati (sempre modificabili) ---------- */
+// fonte nel database per ogni chiave: [tabella, colonna]
+const MEMORIA = {
+  titolo_evento: ['isc_eventi', 'titolo'], ritrovo: ['isc_eventi', 'ritrovo_testo'], quota: ['isc_eventi', 'quota_testo'],
+  posti: ['isc_eventi', 'posti'], messaggio: ['isc_eventi', 'messaggio'], descrizione: ['isc_eventi', 'descrizione'],
+  tipo_attivita: ['isc_modelli', 'tipo_attivita'], nome_modello: ['isc_modelli', 'nome'], messaggio_modello: ['isc_modelli', 'messaggio_modello'],
+  durata: ['isc_modelli', 'durata_minuti'], gruppo: ['isc_modelli', 'gruppo_alternativo'],
+  titolo_avviso: ['isc_avvisi', 'titolo'], testo_avviso: ['isc_avvisi', 'testo'], stagione: ['isc_soci', 'stagione'],
+  fonte: ['isc_almanacco', 'fonte'], indirizzo: ['isc_luoghi', 'indirizzo']
+};
+S.memo = {};
+async function valoriMemoria(k) {
+  if (!S.memo[k]) {
+    const [tabella, col] = MEMORIA[k] || [];
+    let db = [];
+    if (tabella) {
+      const ordine = { isc_soci: 'aggiornato_il', isc_modelli: 'ordine', isc_luoghi: 'ordine' }[tabella] || 'creato_il';
+      const { data } = await sb.from(tabella).select(col).not(col, 'is', null).order(ordine, { ascending: !['creato_il', 'aggiornato_il'].includes(ordine) }).limit(120);
+      db = (data || []).map(r => String(r[col]).replace(/^\[PROVA\]\s*/, ''));
+    }
+    let loc = [];
+    try { loc = JSON.parse(leggiMem('isc-memo-' + k) || '[]'); } catch (e) { loc = []; }
+    S.memo[k] = [...new Set([...loc, ...db].map(v => String(v).trim()).filter(Boolean))].slice(0, 15);
+  }
+  return S.memo[k];
+}
+// Collega i suggerimenti ai campi con data-memo (chiamata dopo ogni disegno di pagina)
+async function attivaMemoria() {
+  for (const el of $$('[data-memo]')) {
+    const k = el.dataset.memo, v = await valoriMemoria(k).catch(() => []);
+    if (!v.length || !el.isConnected) continue;
+    if (el.tagName === 'TEXTAREA') {
+      if (el.previousElementSibling?.classList.contains('memo-sel')) continue;
+      const s = document.createElement('select');
+      s.className = 'memo-sel'; s.style.cssText = 'margin-bottom:6px;font-size:14px;padding:6px 10px';
+      s.innerHTML = '<option value="">📋 Testi recenti…</option>' + v.map((t, i) => `<option value="${i}">${esc(t.replace(/\s+/g, ' ').slice(0, 70))}${t.length > 70 ? '…' : ''}</option>`).join('');
+      s.onchange = () => {
+        if (s.value === '') return;
+        if (el.value.trim() && !confirm('Sostituire il testo già scritto?')) { s.value = ''; return; }
+        el.value = v[+s.value]; s.value = ''; el.focus();
+      };
+      el.before(s);
+    } else {
+      const id = 'dl-' + k;
+      if (!document.getElementById(id)) {
+        const dl = document.createElement('datalist'); dl.id = id;
+        dl.innerHTML = v.map(t => `<option value="${esc(t)}">`).join('');
+        document.body.appendChild(dl);
+      }
+      el.setAttribute('list', id); el.setAttribute('autocomplete', 'off');
+    }
+  }
+}
+// Al salvataggio di un modulo ricorda i valori scritti (in testa all'elenco)
+function ricordaCampi(f) {
+  for (const el of $$('[data-memo]', f)) {
+    const k = el.dataset.memo, v = el.value.trim();
+    if (!v) continue;
+    let l = [];
+    try { l = JSON.parse(leggiMem('isc-memo-' + k) || '[]'); } catch (e) { l = []; }
+    scriviMem('isc-memo-' + k, JSON.stringify([v, ...l.filter(x => x !== v)].slice(0, 15)));
+    delete S.memo[k];
+    document.getElementById('dl-' + k)?.remove();
+  }
+}
+
 /* ---------- navigazione ---------- */
 const ICONE = {
   notizie: '<svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7"/></svg>',
@@ -478,6 +544,7 @@ async function route() {
       app.innerHTML = typeof out === 'string' ? out : out.html;
       window.scrollTo(0, 0);
       if (out && out.dopo) out.dopo();
+      if (staff() && $('[data-memo]')) attivaMemoria();
     } catch (e) {
       console.error(e);
       if (id !== S.n) return;
@@ -1374,7 +1441,7 @@ async function aAlmanaccoVoce(id) {
       <label class="l">Titolo (facoltativo)</label><input name="titolo" value="${esc(a.titolo || '')}">
       <label class="l">Testo</label><textarea name="testo" required placeholder="es. Chi va pian va san e va lontan">${esc(a.testo || '')}</textarea>
       <label class="l">Significato / spiegazione</label><textarea name="significato">${esc(a.significato || '')}</textarea>
-      <label class="l">Fonte</label><input name="fonte" value="${esc(a.fonte || '')}">
+      <label class="l">Fonte</label><input name="fonte" value="${esc(a.fonte || '')}" data-memo="fonte">
       <div class="due"><div><label class="l">Esce il giorno</label><input type="date" name="data_programmata" value="${esc(a.data_programmata || '')}"></div>
         <div><label class="l">Ricorrenza ogni anno (gg/mm)</label><input name="ricorrenza" placeholder="es. 8/12" value="${a.mese ? a.giorno + '/' + a.mese : ''}"></div></div>
       <label class="l">Stato</label><select name="stato">${Object.entries(STATI_ALM).map(([k, t]) => `<option value="${k}" ${a.stato === k ? 'selected' : ''}>${t.replace(/ dei soci/, '')}</option>`).join('')}</select>
@@ -1424,7 +1491,7 @@ async function aSettimana() {
           <div class="due"><div><label class="l">Ora</label><input type="time" name="ora_${r.modello_id}" value="${esc(r.ora_inizio)}" data-orig="${esc(r.ora_inizio)}"></div>
           <div><label class="l">Posti</label><input type="number" min="0" name="posti_${r.modello_id}" value="${r.posti ?? ''}" data-orig="${r.posti ?? ''}" placeholder="illimitati"></div></div>
           <label class="l">Luogo</label><select name="luogo_${r.modello_id}" data-orig="${r.luogo_id || ''}">${optLuoghi(r.luogo_id)}</select>
-          <label class="l">Ritrovo (testo libero)</label><input name="rit_${r.modello_id}" placeholder="es. parcheggio della chiesa">
+          <label class="l">Ritrovo (testo libero)</label><input name="rit_${r.modello_id}" placeholder="es. parcheggio della chiesa" data-memo="ritrovo">
         </details></div>`).join('')}
       <button class="btn pieno" style="font-size:18px">Pubblica settimana</button></form>` : righe.length ? '<div class="box ok"><b>Settimana già pubblicata ✓</b></div>' : ''}
     ${pubbl.length ? `<p class="etich">Già pubblicati</p>${pubbl.map(r => `<div class="card riga">
@@ -1524,26 +1591,26 @@ async function aEvento(id) {
   const opt = (lista, sel, f) => '<option value="">—</option>' + lista.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(f(x))}</option>`).join('');
   return testata(nuovo ? 'Nuova uscita' : (usc ? 'Modifica uscita' : 'Modifica allenamento'), { admin: true, indietro: usc ? '#/admin/uscite' : '#/admin/settimana' }) + `<div class="wrap sez">
   <form data-form="evento">
-    <label class="l">Titolo</label><input name="titolo" required value="${esc(e.titolo || '')}" placeholder="es. Uscita sul Sile">
+    <label class="l">Titolo</label><input name="titolo" required value="${esc(e.titolo || '')}" placeholder="es. Uscita sul Sile" data-memo="titolo_evento">
     <label class="l">Stato</label>${e.stato === 'annullato' ? `<p class="sub rosso">Annullato${e.motivo_annullamento ? ': ' + esc(e.motivo_annullamento) : ''}</p>` :
       `<select name="stato">${['bozza', 'in_arrivo', 'pubblicato'].map(s => `<option value="${s}" ${e.stato === s ? 'selected' : ''}>${STATI[s]}</option>`).join('')}</select>`}
     <div class="due"><div><label class="l">Inizio</label><input type="datetime-local" name="data_inizio" required value="${aInput(e.data_inizio)}" data-change="dateEvento"></div>
       <div><label class="l">Fine</label><input type="datetime-local" name="data_fine" value="${aInput(e.data_fine)}" data-change="dateEvento"></div></div>
     <label class="l">Luogo</label><select name="luogo_id">${opt(luoghi, e.luogo_id, l => l.nome)}</select>
-    <label class="l">Ritrovo (testo libero)</label><input name="ritrovo_testo" value="${esc(e.ritrovo_testo || '')}" placeholder="es. parcheggio della chiesa">
-    <div class="due"><div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${e.posti ?? ''}" placeholder="illimitati"></div>
+    <label class="l">Ritrovo (testo libero)</label><input name="ritrovo_testo" value="${esc(e.ritrovo_testo || '')}" placeholder="es. parcheggio della chiesa" data-memo="ritrovo">
+    <div class="due"><div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${e.posti ?? ''}" placeholder="illimitati" data-memo="posti"></div>
       <div><label class="l">Referente</label><select name="istruttore_id">${opt(istruttori, e.istruttore_id, s => s.nome + ' ' + s.cognome)}</select></div></div>
-    ${usc ? `<label class="l">Quota indicativa</label><input name="quota_testo" value="${esc(e.quota_testo || '')}" placeholder="es. 15 € pullman">` : ''}
+    ${usc ? `<label class="l">Quota indicativa</label><input name="quota_testo" value="${esc(e.quota_testo || '')}" placeholder="es. 15 € pullman" data-memo="quota">` : ''}
     <div class="due"><div><label class="l">Iscrizioni dal</label><input type="datetime-local" name="apertura_iscrizioni" value="${aInput(e.apertura_iscrizioni)}"></div>
       <div><label class="l">Iscrizioni fino al</label><input type="datetime-local" name="chiusura_iscrizioni" value="${aInput(e.chiusura_iscrizioni)}"></div></div>
     <label class="check"><input type="checkbox" name="aperto_ospiti" ${e.aperto_ospiti ? 'checked' : ''}> Aperta anche agli ospiti</label>
     <label class="check"><input type="checkbox" name="ripensamento_attivo" ${e.ripensamento_attivo ? 'checked' : ''}> Pulsante "Ci sto pensando" (il posto resta trattenuto)</label>
     <label class="l">Per quanti minuti resta trattenuto</label><input type="number" min="1" name="ripensamento_minuti" value="${e.ripensamento_minuti ?? ''}" placeholder="${defMin} (valore generale)">
     <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${e.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
-    <label class="l">Informazioni</label><textarea name="descrizione" placeholder="Descrizione, cosa sapere, come arrivare…">${esc(e.descrizione || '')}</textarea>
+    <label class="l">Informazioni</label><textarea name="descrizione" placeholder="Descrizione, cosa sapere, come arrivare…" data-memo="descrizione">${esc(e.descrizione || '')}</textarea>
     <p class="etich">Post</p>
     <label class="l">Messaggio del post (nell'app e per WhatsApp)</label>
-    <textarea name="messaggio" placeholder="es. 🥾 Mercoledì 9 dicembre alle 20:00 camminata a Istrana. Vi aspettiamo!">${esc(e.messaggio || '')}</textarea>
+    <textarea name="messaggio" placeholder="es. 🥾 Mercoledì 9 dicembre alle 20:00 camminata a Istrana. Vi aspettiamo!" data-memo="messaggio">${esc(e.messaggio || '')}</textarea>
     <div class="due"><div><label class="l">Il post esce il</label><input type="datetime-local" name="visibile_dal" value="${aInput(e.visibile_dal)}"></div>
       <div><label class="l">Il post sparisce il</label><input type="datetime-local" name="visibile_fino" value="${aInput(e.visibile_fino)}"></div></div>
     <p class="muted">Lasciali vuoti per farlo uscire appena pubblicato e tenerlo visibile. Chi è iscritto continua a vederlo anche dopo che è sparito.</p>
@@ -1754,8 +1821,8 @@ async function aAvviso(id) {
   S.formAvviso = a;
   return testata(nuovo ? 'Nuovo avviso' : 'Modifica avviso', { admin: true, indietro: '#/admin/avvisi' }) + `<div class="wrap sez">
     <form data-form="avviso">
-      <label class="l">Titolo</label><input name="titolo" required value="${esc(a.titolo || '')}">
-      <label class="l">Testo</label><textarea name="testo">${esc(a.testo || '')}</textarea>
+      <label class="l">Titolo</label><input name="titolo" required value="${esc(a.titolo || '')}" data-memo="titolo_avviso">
+      <label class="l">Testo</label><textarea name="testo" data-memo="testo_avviso">${esc(a.testo || '')}</textarea>
       <label class="l">Tipo</label><select name="categoria"><option value="avviso" ${a.categoria === 'avviso' ? 'selected' : ''}>Avviso</option><option value="info_utile" ${a.categoria === 'info_utile' ? 'selected' : ''}>Informazione utile (fissa)</option></select>
       <label class="check"><input type="checkbox" name="in_evidenza" ${a.in_evidenza ? 'checked' : ''}> In evidenza (in alto)</label>
       <div class="due"><div><label class="l">Visibile dal</label><input type="datetime-local" name="pubblica_dal" value="${aInput(a.pubblica_dal)}"></div>
@@ -1827,7 +1894,7 @@ async function aSocio(id) {
       <label class="l">Telefono</label><input name="telefono" type="tel" value="${esc(s.telefono || '')}" placeholder="333 123 4567">
       <label class="l">Email</label><input name="email" type="email" value="${esc(s.email || '')}">
       <label class="l">Data di nascita</label><input name="data_nascita" type="date" value="${esc(s.data_nascita || '')}">
-      <div class="due"><div><label class="l">Stagione</label><input name="stagione" value="${esc(s.stagione || '')}"></div>
+      <div class="due"><div><label class="l">Stagione</label><input name="stagione" value="${esc(s.stagione || '')}" data-memo="stagione"></div>
         <div><label class="l">Ruolo</label><select name="ruolo"><option value="socio" ${s.ruolo === 'socio' ? 'selected' : ''}>Socio</option><option value="istruttore" ${s.ruolo === 'istruttore' ? 'selected' : ''}>Istruttore</option></select></div></div>
       <label class="l">Codice esterno (es. Golee)</label><input name="id_esterno" value="${esc(s.id_esterno || '')}">
       <label class="l">Note</label><textarea name="note">${esc(s.note || '')}</textarea>
@@ -2004,13 +2071,13 @@ async function aModello(id) {
   const opt = (lista, sel, f) => '<option value="">—</option>' + lista.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(f(x))}</option>`).join('');
   return testata(nuovo ? 'Nuovo modello' : 'Modifica modello', { admin: true, indietro: '#/admin/modelli' }) + `<div class="wrap sez">
     <form data-form="modello">
-      <label class="l">Nome</label><input name="nome" required value="${esc(m.nome || '')}" placeholder="es. Camminata serale">
+      <label class="l">Nome</label><input name="nome" required value="${esc(m.nome || '')}" placeholder="es. Camminata serale" data-memo="nome_modello">
       <div class="due"><div><label class="l">Giorno</label><select name="giorno_settimana">${GIORNI.slice(1).map((g, i) => `<option value="${i + 1}" ${m.giorno_settimana === i + 1 ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
         <div><label class="l">Ora</label><input type="time" name="ora_inizio" required value="${esc((m.ora_inizio || '').slice(0, 5))}"></div></div>
-      <div class="due"><div><label class="l">Durata (minuti)</label><input type="number" min="15" name="durata_minuti" value="${m.durata_minuti}"></div>
-        <div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${m.posti ?? ''}" placeholder="illimitati"></div></div>
+      <div class="due"><div><label class="l">Durata (minuti)</label><input type="number" min="15" name="durata_minuti" value="${m.durata_minuti}" data-memo="durata"></div>
+        <div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${m.posti ?? ''}" placeholder="illimitati" data-memo="posti"></div></div>
       <label class="l">Luogo</label><select name="luogo_id">${opt(luoghi, m.luogo_id, l => l.nome)}</select>
-      <label class="l">Tipo di attività</label><input name="tipo_attivita" value="${esc(m.tipo_attivita || '')}" placeholder="es. Camminata, Tecnica in campo">
+      <label class="l">Tipo di attività</label><input name="tipo_attivita" value="${esc(m.tipo_attivita || '')}" placeholder="es. Camminata, Tecnica in campo" data-memo="tipo_attivita">
       <label class="l">Istruttore referente</label><select name="istruttore_id">${opt(istruttori, m.istruttore_id, s => s.nome + ' ' + s.cognome)}</select>
       <p class="etich">Iscrizioni</p>
       <label class="l">Aprono</label>
@@ -2025,11 +2092,11 @@ async function aModello(id) {
       <label class="check"><input type="checkbox" name="spuntato_di_default" ${m.spuntato_di_default ? 'checked' : ''}> Spuntato di solito in "Programma la settimana"</label>
       <label class="check"><input type="checkbox" name="aperto_ospiti" ${m.aperto_ospiti ? 'checked' : ''}> Aperto agli ospiti</label>
       <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${m.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
-      <label class="l">Gruppo "o l'uno o l'altro"</label><input name="gruppo_alternativo" value="${esc(m.gruppo_alternativo || '')}" placeholder="es. mer">
+      <label class="l">Gruppo "o l'uno o l'altro"</label><input name="gruppo_alternativo" value="${esc(m.gruppo_alternativo || '')}" placeholder="es. mer" data-memo="gruppo">
       <p class="muted">Scrivi la stessa parola su due modelli alla stessa ora (es. mercoledì cammino e mercoledì tecnica): ci si potrà iscrivere a uno solo dei due.</p>
       <p class="etich">Post (per "Programma il mese")</p>
       <label class="l">Messaggio di default</label>
-      <textarea name="messaggio_modello" placeholder="🥾 {giorno} {data} alle {ora}: {titolo} a {luogo}. Iscriviti qui: {link}">${esc(m.messaggio_modello || '')}</textarea>
+      <textarea name="messaggio_modello" data-memo="messaggio_modello" placeholder="🥾 {giorno} {data} alle {ora}: {titolo} a {luogo}. Iscriviti qui: {link}">${esc(m.messaggio_modello || '')}</textarea>
       <p class="muted">Segnaposto che si compilano da soli: {giorno} {data} {ora} {luogo} {ritrovo} {posti} {istruttore} {titolo} {link}</p>
       <div class="due"><div><label class="l">Il post esce … giorni prima</label><input type="number" min="0" name="visibile_giorni_prima" value="${m.visibile_giorni_prima ?? ''}" placeholder="subito"></div>
         <div><label class="l">alle ore</label><input type="time" name="visibile_ora" value="${esc((m.visibile_ora || '12:00').slice(0, 5))}"></div></div>
@@ -2089,7 +2156,7 @@ async function aLuogo(id) {
   return testata(nuovo ? 'Nuovo luogo' : 'Modifica luogo', { admin: true, indietro: '#/admin/luoghi' }) + `<div class="wrap sez">
     <form data-form="luogo">
       <label class="l">Nome</label><input name="nome" required value="${esc(l.nome || '')}" placeholder="es. Campo sportivo di Albaredo">
-      <label class="l">Indirizzo</label><input name="indirizzo" value="${esc(l.indirizzo || '')}">
+      <label class="l">Indirizzo</label><input name="indirizzo" value="${esc(l.indirizzo || '')}" data-memo="indirizzo">
       <label class="l">Coordinate</label><input name="coord" value="${l.lat != null ? esc(l.lat + ', ' + l.lng) : ''}" placeholder="45.6812, 12.0345">
       <p class="muted">Su Google Maps tieni premuto sul punto esatto: in alto compaiono le coordinate, copiale qui. Senza coordinate si usa l'indirizzo.</p>
       <label class="l">Note</label><textarea name="note">${esc(l.note || '')}</textarea>
@@ -2193,7 +2260,7 @@ document.addEventListener('submit', e => {
   if (!f) return;
   e.preventDefault();
   const fn = MODULI[f.dataset.form];
-  if (fn) fn(f);
+  if (fn) { if (staff()) ricordaCampi(f); fn(f); }
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-change]');
