@@ -37,6 +37,7 @@ Nel pannello Supabase → SQL Editor, eseguire in ordine:
 11. `11_programmazione_almanacco.sql`
 12. `12_blocchi_app.sql` (interruttori Notizie / Chat / Almanacco, spenti all'inizio)
 13. `13_link_accesso.sql` (link d'accesso personale; chi non è riconosciuto non legge nulla)
+14. `14_ruoli_partecipanti.sql` (accompagnatori, nomi dei partecipanti negli elenchi, nomi completi impostabili)
 
 Facoltativi: `90_dati_prova.sql` (dati finti marcati `[PROVA]`) e `91_pulizia_dati_prova.sql` (li rimuove).
 

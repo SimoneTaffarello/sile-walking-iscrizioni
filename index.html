@@ -180,7 +180,7 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.5.1'
+  versione: '1.6'
 };
 // Caratteri grandi: scelta salvata su questo telefono, applicata prima di disegnare
 function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -396,10 +396,21 @@ function infoPosti(e) {
   if ((c.confermati || 0) >= e.posti) return [`Posti esauriti${c.attesa ? ` · ${c.attesa} in attesa` : ''}`, 'pieno'];
   return [`${c.confermati || 0} iscritti su ${e.posti} posti`, ''];
 }
+// Ruoli: in anagrafica (socio / accompagnatore / istruttore); la "guida" è chi usa la spunta di istruttori e accompagnatori
+const RUOLI = { socio: 'Socio', accompagnatore: 'Accompagnatore', istruttore: 'Istruttore' };
+const nomeGuida = g => g === 'accompagnatore' ? 'accompagnatore' : 'istruttore';
+// Nomi degli iscritti nelle schede dell'elenco, come sotto le spunte del sondaggio
+function nomiCard(e) {
+  const p = e.partecipanti || [];
+  const guide = p.filter(x => x.guida && x.stato !== 'attesa'), cam = p.filter(x => !x.guida && x.stato === 'confermato');
+  const lista = (l, max) => l.slice(0, max).map(x => x.nome).join(', ') + (l.length > max ? ` e altri ${l.length - max}` : '');
+  return (guide.length ? `<p class="sub"><b>Istr./acc.:</b> ${esc(lista(guide, 3))}</p>` : '')
+    + (cam.length ? `<p class="sub"><b>Iscritti:</b> ${esc(lista(cam, 4))}</p>` : '');
+}
 function pillStato(p) {
   if (p.sospeso) return `<span class="pill att">Ci pensi…</span>`;
   if (p.stato === 'confermato') return `<span class="pill">Ci sei ✓</span>`;
-  if (p.stato === 'istruttore') return `<span class="pill">Istruttore ✓</span>`;
+  if (p.stato === 'istruttore') return `<span class="pill">${maiusc(nomeGuida(p.ruolo_socio))} ✓</span>`;
   if (p.stato === 'attesa') return `<span class="pill att">${p.posizione}° in attesa</span>`;
   return '';
 }
@@ -416,7 +427,8 @@ function azioneRapida(e) {
   const p = m[0];
   if (p.stato !== 'non_iscritto') return pillStato(p);
   if (p.ospite_id && !e.aperto_ospiti) return '';
-  if (e.iscrizioni_aperte) return `<button class="btn piccolo" data-act="ciSono" data-id="${e.id}">${pieno(e) ? 'In attesa' : 'Ci sono'}</button>`;
+  if (e.iscrizioni_aperte) return p.istruttore ? `<button class="btn piccolo" data-act="apri" data-id="${e.id}">Ci sono…</button>`
+    : `<button class="btn piccolo" data-act="ciSono" data-id="${e.id}">${pieno(e) ? 'In attesa' : 'Ci sono'}</button>`;
   if (e.stato === 'in_arrivo' || (e.apertura_iscrizioni && new Date(e.apertura_iscrizioni) > new Date()))
     return `<span class="pill no">Apre ${esc(dataBreve(e.apertura_iscrizioni || e.data_inizio))}</span>`;
   return `<span class="pill no">Chiuse</span>`;
@@ -427,7 +439,7 @@ function cardAllenamento(e) {
     ${e.locandina_path ? `<div class="thumb" style="width:64px;min-height:80px;background-image:url('${urlFile(e.locandina_path)}')"></div>` : ''}
     <div class="data"><span class="g">${giornoSigla(e.data_inizio)}</span><span class="n">${giornoNum(e.data_inizio)}</span></div>
     <div class="cresce"><p class="tit">${esc((e.luogo?.nome || e.titolo).replace(/^\[PROVA\]\s*/, ''))} · ${ora(e.data_inizio)}</p>
-      <p class="sub">${esc(e.tipo_attivita || e.titolo)}</p><p class="sub ${cl}">${esc(txt)}</p></div>
+      <p class="sub">${esc(e.tipo_attivita || e.titolo)}</p><p class="sub ${cl}">${esc(txt)}</p>${nomiCard(e)}</div>
     ${azioneRapida(e)}</div>`;
 }
 function cardUscita(e) {
@@ -437,7 +449,7 @@ function cardUscita(e) {
     <div class="thumb" ${img}>${e.locandina_path ? '' : 'USCITA'}</div>
     <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${esc(maiusc(quandoEvento(e)))}</p>
       ${e.ritrovo_testo || e.luogo ? `<p class="sub">📍 ${esc(e.luogo?.nome || e.ritrovo_testo)}</p>` : ''}
-      <p class="sub ${cl}">${esc(txt)}</p></div>${azioneRapida(e)}</div>`;
+      <p class="sub ${cl}">${esc(txt)}</p>${nomiCard(e)}</div>${azioneRapida(e)}</div>`;
 }
 function cardAvviso(a) {
   return `<div class="card" ${a.in_evidenza ? 'style="border-left:6px solid var(--giallo)"' : ''}>
@@ -770,14 +782,15 @@ function blocchiPersona(e) {
         const futura = e.apertura_iscrizioni && new Date(e.apertura_iscrizioni) > new Date();
         return nome + `<div class="box info">${futura ? 'Le iscrizioni aprono ' + esc(quando(e.apertura_iscrizioni)) + '.' : 'Le iscrizioni sono chiuse.'}</div>`;
       }
-      const sel = p.istruttore ? `<label class="l">Partecipo come</label>
-        <select id="ruolo-${p.socio_id}"><option value="camminatore">Camminatore</option><option value="istruttore">Istruttore / accompagnatore</option></select>` : '';
-      return nome + sel + `<button class="btn pieno" style="margin-top:10px;font-size:18px" data-act="ciSono" data-id="${e.id}" ${chi} ${p.istruttore ? `data-rsel="ruolo-${p.socio_id}"` : ''}>${pieno(e) ? "Mettimi in lista d'attesa" : 'Ci sono'}</button>`;
+      if (p.istruttore) return nome + `<div class="stack" style="margin-top:10px">
+        <button class="btn pieno" style="font-size:18px" data-act="ciSono" data-id="${e.id}" ${chi} data-ruolo="istruttore">Ci sono come ${nomeGuida(p.ruolo_socio)}</button>
+        <button class="btn sec pieno" data-act="ciSono" data-id="${e.id}" ${chi} data-ruolo="camminatore">${pieno(e) ? "Lista d'attesa come camminatore" : 'Ci sono come camminatore'}</button></div>`;
+      return nome + `<button class="btn pieno" style="margin-top:10px;font-size:18px" data-act="ciSono" data-id="${e.id}" ${chi}>${pieno(e) ? "Mettimi in lista d'attesa" : 'Ci sono'}</button>`;
     }
     let box;
     if (p.sospeso) box = `<div class="box attesa"><b>Ci stai pensando</b>Il posto resta tuo fino a ${esc(quando(p.sospesa_fino_il))}. Poi, se non confermi, ti cancelli da solo.</div>`;
-    else if (p.stato === 'confermato') box = `<div class="box ok"><b>Ci sei ✓</b>Il tuo posto è confermato.</div>`;
-    else if (p.stato === 'istruttore') box = `<div class="box ok"><b>Iscritto come istruttore/accompagnatore ✓</b></div>`;
+    else if (p.stato === 'confermato') box = `<div class="box ok"><b>Ci sei${p.ruolo === 'istruttore' ? ' come ' + nomeGuida(p.ruolo_socio) : ''} ✓</b>Il tuo posto è confermato.</div>`;
+    else if (p.stato === 'istruttore') box = `<div class="box ok"><b>Ci sei come ${nomeGuida(p.ruolo_socio)} ✓</b></div>`;
     else box = `<div class="box attesa"><b>Sei ${p.posizione}° in lista d'attesa</b>Se si libera un posto entri in automatico.</div>`;
     const bottoni = [];
     if (p.sospeso) bottoni.push(`<button class="btn" data-act="ciSonoDiNuovo" data-id="${e.id}" ${chi}>Ci sono</button>`);
@@ -797,7 +810,9 @@ async function vEvento(id) {
        <a href="${urlFile(e.locandina_path)}" target="_blank" rel="noopener"><img class="locandina" src="${urlFile(e.locandina_path)}" alt="Locandina"></a></div>`
     : `<header class="top"><div class="wrap"><a class="back" href="${indietro}">‹ Indietro</a><p class="sopra">${e.tipo === 'uscita' ? 'USCITA' : 'ALLENAMENTO'}</p></div></header>`;
   const dove = e.luogo || e.ritrovo_testo;
-  const conf = part.filter(p => p.stato === 'confermato'), att = part.filter(p => p.stato === 'attesa'), ist = part.filter(p => p.stato === 'istruttore');
+  const guide = part.filter(p => p.guida && p.stato !== 'attesa');
+  const ist = guide.filter(p => p.guida === 'istruttore'), acc = guide.filter(p => p.guida === 'accompagnatore');
+  const conf = part.filter(p => !p.guida && p.stato === 'confermato'), att = part.filter(p => p.stato === 'attesa');
   const chipP = p => `<span class="chip ${p.sospeso ? 'pens' : p.stato === 'attesa' ? 'att' : p.ospite ? 'osp' : ''}" ${p.sospeso ? 'title="ci sta pensando"' : ''}>${p.stato === 'attesa' ? p.posizione + '. ' : ''}${esc(p.nome)}${p.ospite ? ' (ospite)' : ''}${p.sospeso ? ' 🤔' : ''}</span>`;
   const perc = e.posti ? Math.min(100, Math.round(100 * c.confermati / e.posti)) : 0;
   return testa + `<div class="wrap sez">
@@ -814,6 +829,11 @@ async function vEvento(id) {
       ${e.iscrizioni_aperte && e.chiusura_iscrizioni ? `<p class="muted" style="margin:6px 0 0">Iscrizioni fino a ${esc(quando(e.chiusura_iscrizioni))}</p>` : ''}
     </div>` : ''}
     ${blocchiPersona(e)}
+    ${part.length ? `<p class="etich">Partecipanti</p>
+      ${ist.length ? `<p class="muted" style="margin:0 0 4px">Istruttori (${ist.length})</p><div>${ist.map(p => `<span class="chip ist">${esc(p.nome)}</span>`).join('')}</div>` : ''}
+      ${acc.length ? `<p class="muted" style="margin:6px 0 4px">Accompagnatori (${acc.length})</p><div>${acc.map(p => `<span class="chip ist">${esc(p.nome)}</span>`).join('')}</div>` : ''}
+      ${conf.length ? `<p class="muted" style="margin:6px 0 4px">Camminatori (${conf.length})</p><div>${conf.map(chipP).join('')}</div>` : ''}
+      ${att.length ? `<p class="muted" style="margin:6px 0 4px">In lista d'attesa (${att.length})</p><div>${att.map(chipP).join('')}</div>` : ''}` : ''}
     ${e.messaggio ? `<div class="card" style="margin-top:12px"><p class="testo" style="margin:0">${esc(e.messaggio)}</p></div>` : ''}
     ${e.quota_testo ? `<p><b>Quota:</b> ${esc(e.quota_testo)}</p>` : ''}
     ${e.istruttore ? `<p class="muted">Referente: ${esc(e.istruttore)}</p>` : ''}
@@ -825,10 +845,6 @@ async function vEvento(id) {
       ${g.pranzo ? `<p>🍝 ${esc(g.pranzo)}</p>` : ''}${g.cosa_portare ? `<p>🎒 ${esc(g.cosa_portare)}</p>` : ''}
       ${g.note ? `<p class="testo">${esc(g.note)}</p>` : ''}</div>`).join('')}` : ''}
     ${e.foto.length ? `<p class="etich">Foto</p><div class="galleria">${e.foto.map(f => `<a href="${urlFile(f.path)}" target="_blank" rel="noopener"><img src="${urlFile(f.path)}" alt="${esc(f.didascalia || '')}" loading="lazy"></a>`).join('')}</div>` : ''}
-    ${part.length ? `<p class="etich">Partecipanti</p>
-      ${ist.length ? `<p class="muted" style="margin:0 0 4px">Istruttori</p><div>${ist.map(p => `<span class="chip ist">${esc(p.nome)}</span>`).join('')}</div>` : ''}
-      ${conf.length ? `<p class="muted" style="margin:6px 0 4px">Confermati (${conf.length})</p><div>${conf.map(chipP).join('')}</div>` : ''}
-      ${att.length ? `<p class="muted" style="margin:6px 0 4px">In lista d'attesa (${att.length})</p><div>${att.map(chipP).join('')}</div>` : ''}` : ''}
     <div class="stack" style="margin-top:20px">
       ${blocco('chat') && (staff() || (e.miei || []).some(p => p.stato !== 'non_iscritto')) ? `<a class="btn chiaro pieno" href="#/chat/${e.id}">💬 Chat dell'evento</a>` : ''}
       ${e.stato !== 'bozza' ? conCondividi(`<button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>`, 'condividiEvento') : ''}
@@ -923,7 +939,7 @@ async function eseguiIscrizione(id, socio, ruolo, sposta) {
   ridisegna();
 }
 AZ.ciSono = el => {
-  const ruolo = el.dataset.rsel ? $('#' + el.dataset.rsel)?.value : 'camminatore';
+  const ruolo = el.dataset.ruolo || 'camminatore';
   eseguiIscrizione(el.dataset.id, el.dataset.socio, ruolo, false);
 };
 AZ.miCancello = async el => {
@@ -961,7 +977,7 @@ async function vProfilo() {
     ${soci.length ? `<p class="etich">Questo telefono è collegato a</p>${soci.map(s => `<div class="card riga">
         <div class="avatar">${esc((s.nome[0] || '') + (s.cognome[0] || ''))}</div>
         <div class="cresce"><p class="tit">${esc(s.nome)} ${esc(s.cognome)}</p>
-        <p class="sub">${s.ruolo === 'istruttore' ? 'Istruttore' : 'Socio'} ${esc(s.stagione || '')}${s.stato_dispositivo === 'in_attesa' ? ' · <b>in attesa di conferma</b>' : ''}</p></div></div>`).join('')}` : ''}
+        <p class="sub">${RUOLI[s.ruolo] || 'Socio'} ${esc(s.stagione || '')}${s.stato_dispositivo === 'in_attesa' ? ' · <b>in attesa di conferma</b>' : ''}</p></div></div>`).join('')}` : ''}
     ${S.io.ospite ? `<div class="card"><p class="tit">${esc(S.io.ospite.nome)} ${esc(S.io.ospite.cognome)}</p><p class="sub">Ospite</p></div>` : ''}
     ${!soci.length && !S.io.ospite ? `<a class="btn pieno" href="#/benvenuto">Fatti riconoscere</a>` : ''}
     <div class="stack" style="margin-top:8px">
@@ -1422,13 +1438,13 @@ async function aNumeri() {
     <form data-form="periodoNumeri" class="card"><div class="due"><div><label class="l" style="margin-top:0">Dal</label><input type="date" name="dal" value="${dal}"></div>
       <div><label class="l" style="margin-top:0">Al</label><input type="date" name="al" value="${al}"></div></div>
       <button class="btn sec pieno" style="margin-top:10px">Aggiorna</button></form>
-    <p class="muted">Conta i presenti dove è stato fatto l'appello ("c'era"), altrimenti gli iscritti confermati. Camminatori e istruttori sono separati. La soglia degli "inattivi" si cambia in Impostazioni.</p>
-    <div class="card"><p style="margin:0">Allenamenti: <b>${all.length}</b> · presenze camminatori <b>${somma(all, 'camminatori')}</b> · istruttori <b>${somma(all, 'istruttori')}</b><br>
-      Uscite: <b>${usc.length}</b> · presenze camminatori <b>${somma(usc, 'camminatori')}</b> · istruttori <b>${somma(usc, 'istruttori')}</b></p></div>
+    <p class="muted">Conta i presenti dove è stato fatto l'appello ("c'era"), altrimenti gli iscritti confermati. Camminatori, istruttori e accompagnatori sono separati. La soglia degli "inattivi" si cambia in Impostazioni.</p>
+    <div class="card"><p style="margin:0">Allenamenti: <b>${all.length}</b> · presenze camminatori <b>${somma(all, 'camminatori')}</b> · istruttori <b>${somma(all, 'istruttori')}</b> · accompagnatori <b>${somma(all, 'accompagnatori')}</b><br>
+      Uscite: <b>${usc.length}</b> · presenze camminatori <b>${somma(usc, 'camminatori')}</b> · istruttori <b>${somma(usc, 'istruttori')}</b> · accompagnatori <b>${somma(usc, 'accompagnatori')}</b></p></div>
     <button class="btn verde pieno" data-act="esportaNumeri">Scarica l'Excel</button>
-    <p class="etich">Per mese</p>${tabella(st.mesi, [['mese', 'Mese'], ['tipo', 'Tipo'], ['eventi', 'Eventi'], ['camminatori', 'Cammin.'], ['istruttori', 'Istrutt.'], ['ospiti', 'Ospiti']])}
+    <p class="etich">Per mese</p>${tabella(st.mesi, [['mese', 'Mese'], ['tipo', 'Tipo'], ['eventi', 'Eventi'], ['camminatori', 'Cammin.'], ['istruttori', 'Istrutt.'], ['accompagnatori', 'Accomp.'], ['ospiti', 'Ospiti']])}
     <p class="etich">Camminatori più assidui</p>${tabella(st.camminatori.slice(0, 20), persone)}
-    <p class="etich">Istruttori</p>${tabella(st.istruttori, persone)}
+    <p class="etich">Istruttori e accompagnatori</p>${tabella(st.istruttori, [...persone.slice(0, 2), ['ruolo', 'Ruolo'], ...persone.slice(2)])}
     <p class="etich">Non partecipano da più di ${st.giorni_inattivita} giorni (${st.inattivi.length})</p>${tabella(st.inattivi, [['cognome', 'Cognome'], ['nome', 'Nome'], ['telefono', 'Telefono'], ['ultima', 'Ultima volta']])}
   </div>`;
 }
@@ -1439,10 +1455,10 @@ AZ.esportaNumeri = async () => {
     const st = S.stat, wb = XLSX.utils.book_new();
     const foglio = (nome, righe, col) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(righe.map(r => Object.fromEntries(col.map(([k, t]) => [t, r[k] ?? ''])))), nome);
     const pers = [['cognome', 'Cognome'], ['nome', 'Nome'], ['presenze', 'Presenze'], ['allenamenti', 'Allenamenti'], ['uscite', 'Uscite'], ['ultima', 'Ultima presenza']];
-    foglio('Eventi', st.eventi.map(e => ({ ...e, appello: e.appello ? 'sì' : 'no' })), [['data', 'Data'], ['tipo', 'Tipo'], ['titolo', 'Titolo'], ['luogo', 'Luogo'], ['camminatori', 'Camminatori'], ['istruttori', 'Istruttori'], ['ospiti', 'Ospiti'], ['appello', 'Appello fatto']]);
-    foglio('Per mese', st.mesi, [['mese', 'Mese'], ['tipo', 'Tipo'], ['eventi', 'Eventi'], ['camminatori', 'Camminatori'], ['istruttori', 'Istruttori'], ['ospiti', 'Ospiti']]);
+    foglio('Eventi', st.eventi.map(e => ({ ...e, appello: e.appello ? 'sì' : 'no' })), [['data', 'Data'], ['tipo', 'Tipo'], ['titolo', 'Titolo'], ['luogo', 'Luogo'], ['camminatori', 'Camminatori'], ['istruttori', 'Istruttori'], ['accompagnatori', 'Accompagnatori'], ['ospiti', 'Ospiti'], ['appello', 'Appello fatto']]);
+    foglio('Per mese', st.mesi, [['mese', 'Mese'], ['tipo', 'Tipo'], ['eventi', 'Eventi'], ['camminatori', 'Camminatori'], ['istruttori', 'Istruttori'], ['accompagnatori', 'Accompagnatori'], ['ospiti', 'Ospiti']]);
     foglio('Camminatori', st.camminatori, pers);
-    foglio('Istruttori', st.istruttori, pers);
+    foglio('Istruttori e accompagnatori', st.istruttori, [...pers.slice(0, 2), ['ruolo', 'Ruolo'], ...pers.slice(2)]);
     foglio('Inattivi', st.inattivi, [['cognome', 'Cognome'], ['nome', 'Nome'], ['telefono', 'Telefono'], ['ruolo', 'Ruolo'], ['ultima', 'Ultima presenza'], ['giorni', 'Giorni']]);
     XLSX.writeFile(wb, `numeri-silewalking-${S.statPer.dal}_${S.statPer.al}.xlsx`);
   });
@@ -1731,7 +1747,7 @@ async function aEvento(id) {
     <label class="check"><input type="checkbox" name="aperto_ospiti" ${e.aperto_ospiti ? 'checked' : ''}> Aperta anche agli ospiti</label>
     <label class="check"><input type="checkbox" name="ripensamento_attivo" ${e.ripensamento_attivo ? 'checked' : ''}> Pulsante "Ci sto pensando" (il posto resta trattenuto)</label>
     <label class="l">Per quanti minuti resta trattenuto</label><input type="number" min="1" name="ripensamento_minuti" value="${e.ripensamento_minuti ?? ''}" placeholder="${defMin} (valore generale)">
-    <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${e.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
+    <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${nuovo || e.istruttori_occupano_posti ? 'checked' : ''}> Istruttori e accompagnatori occupano un posto (pranzi, pernottamenti)</label>
     <label class="l">Informazioni</label><textarea name="descrizione" placeholder="Descrizione, cosa sapere, come arrivare…" data-memo="descrizione">${esc(e.descrizione || '')}</textarea>
     <p class="etich">Post</p>
     <label class="l">Messaggio del post (nell'app e per WhatsApp)</label>
@@ -1875,18 +1891,20 @@ async function aIscritti(id) {
   const [e, lista] = await Promise.all([rpc('isc_evento', { p_evento: id }), rpc('isc_iscritti_completi', { p_evento: id })]);
   S.evento = e; S.iscritti = lista;
   const iniziato = new Date(e.data_inizio) <= new Date();
-  const gruppi = [['istruttore', 'Istruttori'], ['confermato', 'Confermati'], ['attesa', "Lista d'attesa"], ['cancellata', 'Cancellati']];
+  const gruppi = [['istruttore', 'Istruttori e accompagnatori'], ['confermato', 'Confermati'], ['attesa', "Lista d'attesa"], ['cancellata', 'Cancellati']];
   const riga = r => `<div class="card riga" style="padding:10px 12px">
       <div class="pos">${r.stato === 'confermato' || r.stato === 'attesa' ? r.posizione : ''}</div>
-      <div class="cresce"><p class="tit">${esc(r.nome)} ${esc(r.cognome)}${r.ospite ? ' <span class="chip osp">ospite</span>' : ''}</p>
+      <div class="cresce"><p class="tit">${esc(r.nome)} ${esc(r.cognome)}${r.ospite ? ' <span class="chip osp">ospite</span>' : ''}${r.ruolo === 'istruttore' ? ` <span class="chip ist">${nomeGuida(r.ruolo_socio)}</span>` : ''}</p>
         <p class="sub">${r.sospeso ? `🤔 ci sta pensando fino a ${esc(quando(r.sospesa_fino_il))} · ` : ''}${r.stato === 'cancellata' ? 'cancellato ' + esc(quando(r.cancellata_il)) : 'dal ' + esc(quando(r.priorita_il))}${r.da_staff ? ' · inserito dallo staff' : ''}
         ${r.telefono ? `<br><a href="tel:${esc(r.telefono)}">${esc(r.telefono)}</a>` : ''}</p></div>
       ${iniziato && r.stato !== 'cancellata' && r.stato !== 'attesa' ? `<label class="check" style="margin:0;font-size:13px"><input type="checkbox" data-change="presenza" data-id="${r.iscrizione_id}" ${r.presente ? 'checked' : ''}>c'era</label>` : ''}
       ${admin() && r.stato !== 'cancellata' ? `<button class="btn rosso piccolo" data-act="cancellaPerConto" data-id="${r.iscrizione_id}" data-nome="${esc(r.nome)}">Togli</button>` : ''}</div>`;
   const c = e.conteggi;
+  const guide = lista.filter(r => r.ruolo === 'istruttore' && r.stato !== 'cancellata' && r.stato !== 'attesa');
+  const nAcc = guide.filter(r => r.ruolo_socio === 'accompagnatore').length, nIst = guide.length - nAcc;
   return testata(e.titolo, { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore', sopra: quandoEvento(e) }) + `<div class="wrap sez">
     ${e.stato === 'annullato' ? `<div class="box err"><b>Annullato</b>${esc(e.motivo_annullamento || '')}</div>` : ''}
-    <p><b>${c.confermati}${e.posti != null ? ' / ' + e.posti : ''}</b> confermati · <b>${c.attesa}</b> in attesa · <b>${c.istruttori}</b> istruttori</p>
+    <p><b>${c.confermati}${e.posti != null ? ' / ' + e.posti : ''}</b> confermati · <b>${c.attesa}</b> in attesa · <b>${nIst}</b> istruttori · <b>${nAcc}</b> accompagnatori</p>
     ${gruppi.map(([k, t]) => {
       const l = lista.filter(r => r.stato === k);
       if (!l.length) return '';
@@ -1926,8 +1944,8 @@ CAMBI.presenza = async el => {
 };
 AZ.copiaElenco = () => {
   const l = S.iscritti, e = S.evento;
-  const sez = (k, t) => { const x = l.filter(r => r.stato === k); return x.length ? `\n*${t}*\n` + x.map((r, i) => `${i + 1}. ${r.nome} ${r.cognome}${r.ospite ? ' (ospite)' : ''}`).join('\n') : ''; };
-  copia(`${e.titolo} – ${quandoEvento(e)}${sez('istruttore', 'Istruttori')}${sez('confermato', 'Confermati')}${sez('attesa', "Lista d'attesa")}`);
+  const sez = (k, t) => { const x = l.filter(r => r.stato === k); return x.length ? `\n*${t}*\n` + x.map((r, i) => `${i + 1}. ${r.nome} ${r.cognome}${r.ospite ? ' (ospite)' : ''}${r.ruolo === 'istruttore' ? ' (' + nomeGuida(r.ruolo_socio) + ')' : ''}`).join('\n') : ''; };
+  copia(`${e.titolo} – ${quandoEvento(e)}${sez('istruttore', 'Istruttori e accompagnatori')}${sez('confermato', 'Confermati')}${sez('attesa', "Lista d'attesa")}`);
 };
 
 /* ---------- bacheca ---------- */
@@ -2004,7 +2022,7 @@ INPUT.cercaSoci = () => {
   const q = ($('#cercaSoci')?.value || '').toLowerCase().trim(), tutti = $('#anche')?.checked;
   const l = S.soci.filter(s => (tutti || s.attivo) && (!q || `${s.nome} ${s.cognome} ${s.cognome} ${s.nome} ${s.telefono || ''}`.toLowerCase().includes(q)));
   $('#listaSoci').innerHTML = l.slice(0, 300).map(s => `<a class="card riga" href="#/admin/socio/${s.id}" style="padding:10px 12px${s.attivo ? '' : ';opacity:.55'}">
-    <div class="cresce"><p class="tit">${esc(s.cognome)} ${esc(s.nome)}${s.ruolo === 'istruttore' ? ' <span class="chip">istruttore</span>' : ''}</p>
+    <div class="cresce"><p class="tit">${esc(s.cognome)} ${esc(s.nome)}${s.ruolo !== 'socio' ? ` <span class="chip">${esc(s.ruolo)}</span>` : ''}</p>
     <p class="sub">${esc(s.telefono || 'senza telefono')}${s.attivo ? '' : ' · non attivo'}${s.note === 'PROVA' ? ' · PROVA' : ''}</p></div></a>`).join('') || '<p class="muted">Nessun socio trovato.</p>';
 };
 CAMBI.cercaSoci = () => INPUT.cercaSoci();
@@ -2020,7 +2038,7 @@ async function aSocio(id) {
       <label class="l">Email</label><input name="email" type="email" value="${esc(s.email || '')}">
       <label class="l">Data di nascita</label><input name="data_nascita" type="date" value="${esc(s.data_nascita || '')}">
       <div class="due"><div><label class="l">Stagione</label><input name="stagione" value="${esc(s.stagione || '')}" data-memo="stagione"></div>
-        <div><label class="l">Ruolo</label><select name="ruolo"><option value="socio" ${s.ruolo === 'socio' ? 'selected' : ''}>Socio</option><option value="istruttore" ${s.ruolo === 'istruttore' ? 'selected' : ''}>Istruttore</option></select></div></div>
+        <div><label class="l">Ruolo</label><select name="ruolo"><option value="socio" ${s.ruolo === 'socio' ? 'selected' : ''}>Socio</option><option value="accompagnatore" ${s.ruolo === 'accompagnatore' ? 'selected' : ''}>Accompagnatore</option><option value="istruttore" ${s.ruolo === 'istruttore' ? 'selected' : ''}>Istruttore</option></select></div></div>
       <label class="l">Codice esterno (es. Golee)</label><input name="id_esterno" value="${esc(s.id_esterno || '')}">
       <label class="l">Note</label><textarea name="note">${esc(s.note || '')}</textarea>
       <label class="check"><input type="checkbox" name="attivo" ${s.attivo ? 'checked' : ''}> Attivo (se tolto, non può più iscriversi; lo storico resta)</label>
@@ -2080,7 +2098,7 @@ const CAMPI_IMPORT = [
   ['data_nascita', 'Data di nascita', false, ['data di nascita', 'data nascita', 'nascita', 'nato il', 'nata il', 'nato/a il', 'compleanno', 'data_nascita']],
   ['stagione', 'Stagione', false, ['stagione', 'stagione sportiva', 'anno']],
   ['id_esterno', 'Codice esterno (Golee / tessera)', false, ['id', 'codice', 'tessera', 'n. tessera', 'numero tessera', 'codice socio', 'id golee', 'matricola', 'codice tesserato']],
-  ['ruolo', 'Ruolo (socio / istruttore)', false, ['ruolo', 'qualifica']]
+  ['ruolo', 'Ruolo (socio / accompagnatore / istruttore)', false, ['ruolo', 'qualifica']]
 ];
 const normIntest = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 async function aImporta() {
@@ -2239,7 +2257,7 @@ async function aModello(id) {
       <p class="etich">Altro</p>
       <label class="check"><input type="checkbox" name="spuntato_di_default" ${m.spuntato_di_default ? 'checked' : ''}> Spuntato di solito in "Programma la settimana"</label>
       <label class="check"><input type="checkbox" name="aperto_ospiti" ${m.aperto_ospiti ? 'checked' : ''}> Aperto agli ospiti</label>
-      <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${m.istruttori_occupano_posti ? 'checked' : ''}> Gli istruttori occupano posti</label>
+      <label class="check"><input type="checkbox" name="istruttori_occupano_posti" ${m.istruttori_occupano_posti ? 'checked' : ''}> Istruttori e accompagnatori occupano un posto</label>
       <label class="l">Gruppo "o l'uno o l'altro"</label><input name="gruppo_alternativo" value="${esc(m.gruppo_alternativo || '')}" placeholder="es. mer" data-memo="gruppo">
       <p class="muted">Scrivi la stessa parola su due modelli alla stessa ora (es. mercoledì cammino e mercoledì tecnica): ci si potrà iscrivere a uno solo dei due.</p>
       <p class="etich">Post (per "Programma il mese")</p>
@@ -2339,6 +2357,7 @@ const IMPOSTAZIONI = [
   ['contatti', 'Contatti (in Informazioni utili)', 'area'],
   ['testo_regole', 'Regole del gruppo', 'area'],
   ['testo_privacy', 'Informativa privacy', 'area'],
+  ['nomi_partecipanti', 'Nomi dei partecipanti visti dai soci', [['abbreviati', 'Abbreviati (Mario R.)'], ['completi', 'Completi (Mario Rossi)']]],
   ['invito_ore', "Link d'accesso personale: valido per quante ore se non usato (massimo 168 = 7 giorni)", 'num'],
   ['blocco_notizie', "Parti dell'app visibili ai soci: Notizie (bacheca e avvisi)", 'bool'],
   ['blocco_chat', "Parti dell'app visibili ai soci: Chat degli eventi", 'bool'],
