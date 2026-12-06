@@ -357,6 +357,22 @@ begin
 end $$;
 
 
+-- Avviso agli amministratori quando un telefono chiede di entrare (resta in attesa di approvazione)
+create or replace function public.isc__avviso_telefono()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.stato = 'in_attesa' and (tg_op = 'INSERT' or old.stato is distinct from 'in_attesa') then
+    insert into isc_notifiche (destinatari, titolo, corpo, url, tag)
+    select 'admin', '📱 Telefono da approvare',
+           s.nome || ' ' || s.cognome || ' chiede di entrare nell''app', '#/admin/telefoni', 'telefono-' || new.id
+      from isc_soci s where s.id = new.socio_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists isc_dispositivi_avviso on public.isc_dispositivi;
+create trigger isc_dispositivi_avviso after insert or update of stato on public.isc_dispositivi
+  for each row execute function public.isc__avviso_telefono();
+
 -- Permessi (stesso schema dei file precedenti)
 do $$
 declare f record;
