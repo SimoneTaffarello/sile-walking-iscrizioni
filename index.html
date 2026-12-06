@@ -180,7 +180,7 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.5'
+  versione: '1.5.1'
 };
 // Caratteri grandi: scelta salvata su questo telefono, applicata prima di disegnare
 function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -293,7 +293,7 @@ async function comprimi(file, lato) {
   let img;
   try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch (e) {
-    img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Immagine non leggibile')); i.src = URL.createObjectURL(file); });
+    img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("File non leggibile: scegli un'immagine (JPG, PNG o foto del telefono)")); i.src = URL.createObjectURL(file); });
   }
   const k = Math.min(1, lato / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
@@ -1743,11 +1743,11 @@ async function aEvento(id) {
     ${!usc ? '<p class="muted">Di solito è quella del modello; scegline un\'altra solo per questa data.</p>' : ''}
     ${e.locandina_path ? `<img src="${urlFile(e.locandina_path)}" alt="" style="max-width:160px;border-radius:10px;display:block">
       <label class="check"><input type="checkbox" name="togli_locandina"> Togli la locandina</label>` : ''}
-    <input type="file" name="locandina" accept="image/*">
+    <input type="file" name="locandina">
     ${usc ? `
     <p class="etich">Foto (massimo 5)</p>
     ${foto.length ? `<div class="galleria">${foto.map(x => `<label style="text-align:center"><img src="${urlFile(x.path)}" alt=""><br><input type="checkbox" name="togli_foto" value="${x.id}"> togli</label>`).join('')}</div>` : ''}
-    <input type="file" name="foto" accept="image/*" multiple>
+    <input type="file" name="foto" multiple>
     <p class="etich">Programma giorno per giorno</p>
     <div id="giorni">${giorniHtml(e.data_inizio ? giornoIso(e.data_inizio) : '', e.data_fine ? giornoIso(e.data_fine) : '', esist)}</div>` : ''}
     <button class="btn pieno" style="margin-top:16px;font-size:18px">Salva</button>
@@ -1956,7 +1956,7 @@ async function aAvviso(id) {
       <label class="l">Ordine</label><input type="number" name="ordine" value="${a.ordine ?? 0}">
       <label class="l">Immagine</label>
       ${a.immagine_path ? `<img src="${urlFile(a.immagine_path)}" alt="" style="max-width:160px;border-radius:10px;display:block"><label class="check"><input type="checkbox" name="togli_img"> Togli l'immagine</label>` : ''}
-      <input type="file" name="img" accept="image/*">
+      <input type="file" name="img">
       ${a.notificato_il ? `<p class="muted">🔔 Notifica inviata ${esc(quando(a.notificato_il))}</p>`
         : `<label class="check"><input type="checkbox" name="notifica"> 🔔 Invia anche come notifica a tutti (una volta sola, appena salvi)</label>`}
       <button class="btn pieno" style="margin-top:16px">Salva</button></form>
@@ -2252,7 +2252,7 @@ async function aModello(id) {
       <p class="muted">Viene messa su ogni allenamento di questo modello quando pubblichi la settimana. Sulla singola data puoi sostituirla.</p>
       ${m.locandina_path ? `<img src="${urlFile(m.locandina_path)}" alt="" style="max-width:160px;border-radius:10px;display:block">
         <label class="check"><input type="checkbox" name="togli_locandina"> Togli la locandina</label>` : ''}
-      <input type="file" name="locandina" accept="image/*">
+      <input type="file" name="locandina">
       <label class="l">Ordine</label><input type="number" name="ordine" value="${m.ordine ?? 0}">
       <label class="check"><input type="checkbox" name="attivo" ${m.attivo ? 'checked' : ''}> Attivo</label>
       <button class="btn pieno" style="margin-top:12px">Salva</button></form></div>`;
