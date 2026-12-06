@@ -153,6 +153,10 @@ html.grande .bolla .ora,html.grande .giorno-chat{font-size:13px}
 html.grande .chat-top .t b,html.grande .chat-bar textarea{font-size:18px}
 html.grande .chat-top .t span{font-size:14px}
 .passo{width:40px;height:40px;border-radius:20px;background:var(--blu);color:#fff;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.coppia{display:flex;gap:8px;align-items:stretch}.coppia>:first-child{flex:1;min-width:0}
+.coppia .cond{flex:0 0 56px;padding:0;font-size:22px}
+#foglio{position:fixed;left:0;right:0;bottom:0;z-index:35;background:#fff;box-shadow:0 -4px 16px rgba(0,0,0,.18);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#foglio .in{max-width:528px;margin:0 auto}
 .esempio{margin-top:12px;padding:10px;border:2px dashed var(--bordo);border-radius:12px;background:var(--fondo);pointer-events:none}
 </style>
 </head>
@@ -176,7 +180,7 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.4'
+  versione: '1.5'
 };
 // Caratteri grandi: scelta salvata su questo telefono, applicata prima di disegnare
 function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -319,7 +323,38 @@ async function togliLocandinaSeLibera(p) {
 const LATO_LOCANDINA = 1200;   // basta per vederla intera sullo schermo di un telefono
 
 /* ---------- condivisione ---------- */
-function apriWhatsApp(testo) { window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank'); }
+function apriWhatsApp(testo) {
+  if (S.condividi && Date.now() - S.condividi < 15000) { S.condividi = 0; return condividiTesto(testo); }
+  S.condividi = 0;
+  window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank');
+}
+// Menu Condividi del telefono: si sceglie l'app (WhatsApp o WhatsApp Business) e poi la chat
+async function condividiTesto(testo) {
+  try {
+    if (!navigator.share) throw new Error('Condivisione non disponibile');
+    await navigator.share({ text: testo });
+  } catch (e) {
+    if (e.name === 'AbortError') return;                     // menu chiuso senza scegliere
+    await copia(testo);
+    toast('Testo copiato: apri WhatsApp Business e incollalo', 6000);
+  }
+}
+// Staff: accanto al pulsante verde, ⤴ fa la stessa cosa ma passa dal menu Condividi
+function conCondividi(btn, act, attr = '') {
+  if (!staff()) return btn;
+  return `<div class="coppia">${btn}<button class="btn sec cond" data-act="conCondividi" data-fa="${act}" ${attr} title="Scegli l'app: WhatsApp o Business" aria-label="Condividi scegliendo l'app">⤴</button></div>`;
+}
+AZ.conCondividi = el => { S.condividi = Date.now(); AZ[el.dataset.fa](el); };
+// Pannello in basso per un invio proposto dopo un'operazione (es. annullamento)
+function foglioInvio(titolo, testo) {
+  S.daInviare = testo;
+  $('#foglio')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div id="foglio" role="dialog"><div class="in"><p class="tit" style="margin:0 0 10px">${esc(titolo)}</p>
+    ${conCondividi('<button class="btn verde" data-act="inviaFoglio">Avvisa il gruppo su WhatsApp</button>', 'inviaFoglio')}
+    <button class="btn sec pieno" style="margin-top:8px" data-act="chiudiFoglio">Non ora</button></div></div>`);
+}
+AZ.inviaFoglio = () => { apriWhatsApp(S.daInviare); $('#foglio')?.remove(); };
+AZ.chiudiFoglio = () => $('#foglio')?.remove();
 async function copia(testo) {
   try { await navigator.clipboard.writeText(testo); toast('Testo copiato'); }
   catch (e) { prompt('Copia il testo:', testo); }
@@ -796,7 +831,7 @@ async function vEvento(id) {
       ${att.length ? `<p class="muted" style="margin:6px 0 4px">In lista d'attesa (${att.length})</p><div>${att.map(chipP).join('')}</div>` : ''}` : ''}
     <div class="stack" style="margin-top:20px">
       ${blocco('chat') && (staff() || (e.miei || []).some(p => p.stato !== 'non_iscritto')) ? `<a class="btn chiaro pieno" href="#/chat/${e.id}">💬 Chat dell'evento</a>` : ''}
-      ${e.stato !== 'bozza' ? `<button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>` : ''}
+      ${e.stato !== 'bozza' ? conCondividi(`<button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>`, 'condividiEvento') : ''}
       ${staff() ? `<a class="btn sec pieno" href="#/admin/iscritti/${e.id}">Gestisci iscritti</a>` : ''}
     </div></div>`;
 }
@@ -851,7 +886,7 @@ async function vAiuto() {
     <div class="card"><p class="tit">Hai bisogno di aiuto?</p><p style="margin:4px 0 0">Scrivi in privato a un coordinatore su WhatsApp: ti aiuta volentieri.</p></div>
     <div class="stack" style="margin-top:16px">
       <a class="btn pieno" style="font-size:18px" href="${riconosciuto() ? casa() : '#/benvenuto'}">${riconosciuto() ? 'Vai agli allenamenti' : 'Inizia'}</a>
-      <button class="btn verde pieno" data-act="condividiGuida">Manda la guida su WhatsApp</button>
+      ${conCondividi('<button class="btn verde pieno" data-act="condividiGuida">Manda la guida su WhatsApp</button>', 'condividiGuida')}
     </div></div>`;
 }
 AZ.condividiGuida = () => apriWhatsApp(`❓ *Come iscriversi agli allenamenti e alle uscite*\nUna guida in 5 passi: ${linkApp('#/aiuto')}`);
@@ -1335,6 +1370,7 @@ async function aHome() {
   const boxCond = daCond.length ? `<p class="etich">📤 Da condividere su WhatsApp</p>${daCond.map(e => `<div class="card riga">
       <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${esc(dataBreve(e.data_inizio))} · uscito ${esc(quando(e.visibile_dal || e.data_inizio))}</p></div>
       <button class="btn verde piccolo" data-act="condividiDaElenco" data-id="${e.id}">WhatsApp</button>
+      <button class="btn sec piccolo" data-act="conCondividi" data-fa="condividiDaElenco" data-id="${e.id}" title="Scegli l'app: WhatsApp o Business">⤴</button>
       <button class="btn sec piccolo" data-act="giaCondiviso" data-id="${e.id}" title="Già condiviso">✓</button></div>`).join('')}` : '';
   const quandoC = g => g === 0 ? '<b>oggi</b>' : g === 1 ? 'domani' : `tra ${g} giorni`;
   const boxCompl = compl.length ? `<div class="card" style="border-left:6px solid var(--giallo)"><p class="tit">🎂 Compleanni dei prossimi 14 giorni</p>
@@ -1586,7 +1622,7 @@ async function aSettimana() {
     ${pubbl.length ? `<p class="etich">Già pubblicati</p>${pubbl.map(r => `<div class="card riga">
         <div class="cresce"><p class="tit">${esc(dataBreve(r.data + 'T12:00:00'))} · ${esc(r.nome)}</p><p class="sub">✓ ${r.evento_stato === 'annullato' ? 'annullato' : 'pubblicato'}</p></div>
         <a class="btn sec piccolo" href="#/admin/iscritti/${r.evento_id}">Iscritti</a><a class="btn sec piccolo" href="#/admin/evento/${r.evento_id}">Modifica</a></div>`).join('')}
-      <button class="btn verde pieno" data-act="condividiSettimana">Condividi la settimana su WhatsApp</button>` : ''}
+      ${conCondividi('<button class="btn verde pieno" data-act="condividiSettimana">Condividi la settimana su WhatsApp</button>', 'condividiSettimana')}` : ''}
   </div>`;
 }
 AZ.settSposta = el => { S.settLun = piuGiorni(S.settLun, +el.dataset.n); ridisegna(); };
@@ -1721,7 +1757,7 @@ async function aEvento(id) {
     ${e.stato === 'bozza' || (e.stato === 'pubblicato' && e.visibile_dal && new Date(e.visibile_dal) > new Date())
       ? `<button class="btn pieno" data-act="pubblicaEventi" data-ids="${id}" data-subito="1">📣 Pubblica ora</button>
          ${e.visibile_dal && new Date(e.visibile_dal) > new Date() && e.stato === 'bozza' ? `<button class="btn sec pieno" data-act="pubblicaEventi" data-ids="${id}" data-subito="0">⏰ Approva: esce ${esc(quando(e.visibile_dal))}</button>` : ''}` : ''}
-    ${e.stato !== 'bozza' ? `<button class="btn verde pieno" data-act="condividiEventoAdmin">Condividi su WhatsApp</button>` : ''}
+    ${e.stato !== 'bozza' ? conCondividi('<button class="btn verde pieno" data-act="condividiEventoAdmin">Condividi su WhatsApp</button>', 'condividiEventoAdmin') : ''}
     <a class="btn sec pieno" href="#/admin/iscritti/${id}">Iscritti</a>
     ${e.stato !== 'annullato' ? `<button class="btn rosso pieno" data-act="annullaEvento" data-id="${id}">Annulla l'evento</button>` : ''}
   </div>` : ''}</div>`;
@@ -1830,7 +1866,7 @@ AZ.annullaEvento = async el => {
   const ok = await lavora(async () => { await rpc('isc_annulla_evento', { p_evento: el.dataset.id, p_motivo: motivo }); return true; });
   if (!ok) return;
   const e = await lavora(() => rpc('isc_evento', { p_evento: el.dataset.id }));
-  if (e && confirm('Evento annullato.\nVuoi avvisare il gruppo su WhatsApp?')) apriWhatsApp(testoAnnullato(e, motivo));
+  if (e) foglioInvio('Evento annullato. Vuoi avvisare il gruppo?', testoAnnullato(e, motivo));
   ridisegna();
 };
 
@@ -1861,7 +1897,7 @@ async function aIscritti(id) {
       <label class="l">Come</label><select name="ruolo"><option value="camminatore">Camminatore</option><option value="istruttore">Istruttore / accompagnatore</option></select>
       <button class="btn pieno" style="margin-top:12px">Iscrivi</button></form></details>` : ''}
     <div class="stack" style="margin-top:16px">
-      <button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>
+      ${conCondividi('<button class="btn verde pieno" data-act="condividiEvento">Condividi su WhatsApp</button>', 'condividiEvento')}
       <button class="btn sec pieno" data-act="copiaElenco">Copia l'elenco iscritti</button>
       ${admin() ? `<a class="btn sec pieno" href="#/admin/evento/${e.id}">Modifica evento</a>` : ''}
       ${admin() && e.stato !== 'annullato' ? `<button class="btn rosso pieno" data-act="annullaEvento" data-id="${e.id}">Annulla l'evento</button>` : ''}
@@ -2008,10 +2044,11 @@ Il link vale ${durata} ed è solo tuo: non inoltrarlo.`;
   S.invito = testo;
   // link vero (non window.open dopo l'attesa) così il telefono non lo blocca
   $('#invito').innerHTML = `<div class="box ok" style="margin-top:0"><b>Link pronto ✓</b>Valido fino a ${esc(quando(r.scade_il))}.</div>
-    <div class="stack">${num ? `<a class="btn verde pieno" href="https://wa.me/${num}?text=${encodeURIComponent(testo)}" target="_blank" rel="noopener">Manda a ${esc(r.nome)} su WhatsApp</a>` : '<p class="muted" style="margin:0">Il socio non ha un numero: copia il messaggio e mandalo tu.</p>'}
+    <div class="stack">${num ? `${conCondividi(`<a class="btn verde pieno" href="https://wa.me/${num}?text=${encodeURIComponent(testo)}" target="_blank" rel="noopener">Manda a ${esc(r.nome)} su WhatsApp</a>`, 'inviaInvito')}` : '<p class="muted" style="margin:0">Il socio non ha un numero: copia il messaggio e mandalo tu.</p>'}
       <button class="btn sec pieno" data-act="copiaInvito">Copia il messaggio</button></div>`;
 };
 AZ.copiaInvito = () => copia(S.invito);
+AZ.inviaInvito = () => apriWhatsApp(S.invito);
 MODULI.socio = async f => {
   const p = { nome: f.nome.value.trim(), cognome: f.cognome.value.trim(), telefono: f.telefono.value.trim() || null, email: f.email.value.trim() || null,
     data_nascita: f.data_nascita.value || null,
