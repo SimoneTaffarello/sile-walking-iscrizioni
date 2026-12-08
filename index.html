@@ -180,7 +180,7 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.8'
+  versione: '1.8.1'
 };
 // Caratteri grandi: scelta salvata su questo telefono, applicata prima di disegnare
 function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1398,12 +1398,18 @@ async function aHome() {
       <button class="btn verde piccolo" data-act="condividiDaElenco" data-id="${e.id}">WhatsApp</button>
       <button class="btn sec piccolo" data-act="conCondividi" data-fa="condividiDaElenco" data-id="${e.id}" title="Scegli l'app: WhatsApp o Business">⤴</button>
       <button class="btn sec piccolo" data-act="giaCondiviso" data-id="${e.id}" title="Già condiviso">✓</button></div>`).join('')}` : '';
+  // Allenamenti e uscite già pubblicati senza ritrovo (es. il sabato uscito in automatico)
+  const senzaRit = admin() ? eventi.filter(e => ['pubblicato', 'in_arrivo'].includes(e.stato) && !ritrovoDi(e) && new Date(e.data_inizio) > new Date()) : [];
+  const boxRit = senzaRit.length ? `<div class="box attesa"><b>📍 Manca il ritrovo</b>${senzaRit.map(e => `<div class="riga" style="margin-top:8px">
+      <div class="cresce">${esc(maiusc(dataBreve(e.data_inizio)))} · ${ora(e.data_inizio)} – ${esc(e.titolo)}</div>
+      <a class="btn piccolo" href="#/admin/evento/${e.id}">Scrivilo</a></div>`).join('')}</div>` : '';
   const quandoC = g => g === 0 ? '<b>oggi</b>' : g === 1 ? 'domani' : `tra ${g} giorni`;
   const boxCompl = compl.length ? `<div class="card" style="border-left:6px solid var(--giallo)"><p class="tit">🎂 Compleanni dei prossimi 14 giorni</p>
     ${compl.map(c => `<p style="margin:6px 0">${esc(c.nome)} ${esc(c.cognome)} · ${esc(c.giorno)} (${quandoC(c.fra_giorni)}) · ${c.anni} anni</p>`).join('')}</div>` : '';
   const nAtt = attesa.count || 0;
   const tile = (href, t1, t2, badge) => `<a class="tile" href="${href}">${badge ? `<span class="n">${badge}</span>` : ''}<span>${t1}</span><small>${t2}</small></a>`;
   return testata('Area coordinatore', { admin: true, sopra: sopraStaff() }) + `<div class="wrap sez">
+    ${boxRit}
     ${boxCompl}
     ${boxCond}
     ${admin() ? `<div class="tiles">
@@ -1425,7 +1431,7 @@ async function aHome() {
       const c = e.conteggi;
       return `<a class="card riga" href="#/admin/iscritti/${e.id}">
         <div class="data"><span class="g">${giornoSigla(e.data_inizio)}</span><span class="n">${giornoNum(e.data_inizio)}</span></div>
-        <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${ora(e.data_inizio)}${e.luogo ? ' · ' + esc(e.luogo.nome) : ''}</p>
+        <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${ora(e.data_inizio)}${ritrovoDi(e) ? ' · ' + esc(ritrovoDi(e)) : ' · <b>ritrovo mancante</b>'}</p>
         <p class="sub ${e.stato === 'annullato' ? 'rosso' : ''}">${e.stato === 'annullato' ? 'Annullato' : e.stato === 'in_arrivo' ? 'In arrivo' :
           `${c.confermati}${e.posti != null ? '/' + e.posti : ''} confermati${c.attesa ? ' · ' + c.attesa + ' in attesa' : ''}${c.istruttori ? ' · ' + c.istruttori + ' istr.' : ''}`}</p></div></a>`;
     }).join('') : '<p class="muted">Nessun evento nei prossimi giorni.</p>'}
