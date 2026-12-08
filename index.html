@@ -180,7 +180,7 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.7'
+  versione: '1.8'
 };
 // Caratteri grandi: scelta salvata su questo telefono, applicata prima di disegnare
 function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -220,6 +220,15 @@ function mappa(l) {
   if (!l) return '';
   const q = (l.lat != null && l.lng != null) ? `${l.lat},${l.lng}` : (l.indirizzo || l.nome);
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+}
+// Ritrovo: un solo campo. Se è scritto a mano vale il testo, altrimenti il luogo salvato (con coordinate per la mappa)
+const ritrovoDi = e => e?.ritrovo_testo || e?.luogo?.nome || '';
+const mappaRitrovo = e => e?.ritrovo_testo ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.ritrovo_testo) : mappa(e?.luogo);
+// Dal testo del campo: se coincide con un luogo salvato si collega quello, altrimenti resta testo libero
+function leggiRitrovo(testo) {
+  const t = (testo || '').trim();
+  const l = (S.luoghi || []).find(x => x.nome.trim().toLowerCase() === t.toLowerCase());
+  return l ? { luogo_id: l.id, ritrovo_testo: null } : { luogo_id: null, ritrovo_testo: t || null };
 }
 function quandoEvento(e) {
   if (e.data_fine && giornoIso(e.data_fine) !== giornoIso(e.data_inizio))
@@ -363,7 +372,7 @@ function testoEvento(e) {
   const link = linkApp('#/evento/' + e.id);
   if (e.messaggio) return e.messaggio.includes('#/evento/') ? e.messaggio : `${e.messaggio}\n\nIscriviti qui: ${link}`;
   const r = [`🥾 *${e.titolo}*`, `📅 ${maiusc(quandoEvento(e))}`];
-  const dove = [e.luogo?.nome, e.ritrovo_testo].filter(Boolean).join(' – ');
+  const dove = ritrovoDi(e);
   if (dove) r.push(`📍 Ritrovo: ${dove}`);
   if (e.posti) r.push(`👥 ${e.posti} posti`);
   if (e.quota_testo) r.push(`💶 ${e.quota_testo}`);
@@ -438,7 +447,7 @@ function cardAllenamento(e) {
   return `<div class="card riga cliccabile" data-act="apri" data-id="${e.id}">
     ${e.locandina_path ? `<div class="thumb" style="width:64px;min-height:80px;background-image:url('${urlFile(e.locandina_path)}')"></div>` : ''}
     <div class="data"><span class="g">${giornoSigla(e.data_inizio)}</span><span class="n">${giornoNum(e.data_inizio)}</span></div>
-    <div class="cresce"><p class="tit">${esc((e.luogo?.nome || e.titolo).replace(/^\[PROVA\]\s*/, ''))} · ${ora(e.data_inizio)}</p>
+    <div class="cresce"><p class="tit">${esc((ritrovoDi(e) || e.titolo).replace(/^\[PROVA\]\s*/, ''))} · ${ora(e.data_inizio)}</p>
       <p class="sub">${esc(e.tipo_attivita || e.titolo)}</p><p class="sub ${cl}">${esc(txt)}</p>${nomiCard(e)}</div>
     ${azioneRapida(e)}</div>`;
 }
@@ -448,7 +457,7 @@ function cardUscita(e) {
   return `<div class="card riga cliccabile" data-act="apri" data-id="${e.id}" style="padding:10px">
     <div class="thumb" ${img}>${e.locandina_path ? '' : 'USCITA'}</div>
     <div class="cresce"><p class="tit">${esc(e.titolo)}</p><p class="sub">${esc(maiusc(quandoEvento(e)))}</p>
-      ${e.ritrovo_testo || e.luogo ? `<p class="sub">📍 ${esc(e.luogo?.nome || e.ritrovo_testo)}</p>` : ''}
+      ${ritrovoDi(e) ? `<p class="sub">📍 ${esc(ritrovoDi(e))}</p>` : ''}
       <p class="sub ${cl}">${esc(txt)}</p>${nomiCard(e)}</div>${azioneRapida(e)}</div>`;
 }
 function cardAvviso(a) {
@@ -491,7 +500,8 @@ async function valoriMemoria(k) {
     }
     let loc = [];
     try { loc = JSON.parse(leggiMem('isc-memo-' + k) || '[]'); } catch (e) { loc = []; }
-    S.memo[k] = [...new Set([...loc, ...db].map(v => String(v).trim()).filter(Boolean))].slice(0, 15);
+    if (k === 'ritrovo') db = [...(await caricaLuoghi()).filter(l => l.attivo).map(l => l.nome), ...db];
+    S.memo[k] = [...new Set([...loc, ...db].map(v => String(v).trim()).filter(Boolean))].slice(0, k === 'ritrovo' ? 30 : 15);
   }
   return S.memo[k];
 }
@@ -809,7 +819,7 @@ async function vEvento(id) {
     ? `<div style="position:relative;background:#0b2f47"><a class="back" href="${indietro}" style="position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;background:rgba(0,0,0,.55);color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:800">‹ Indietro</a>
        <a href="${urlFile(e.locandina_path)}" target="_blank" rel="noopener"><img class="locandina" src="${urlFile(e.locandina_path)}" alt="Locandina"></a></div>`
     : `<header class="top"><div class="wrap"><a class="back" href="${indietro}">‹ Indietro</a><p class="sopra">${e.tipo === 'uscita' ? 'USCITA' : 'ALLENAMENTO'}</p></div></header>`;
-  const dove = e.luogo || e.ritrovo_testo;
+  const dove = ritrovoDi(e);
   const guide = part.filter(p => p.guida && p.stato !== 'attesa');
   const ist = guide.filter(p => p.guida === 'istruttore'), acc = guide.filter(p => p.guida === 'accompagnatore');
   const conf = part.filter(p => !p.guida && p.stato === 'confermato'), att = part.filter(p => p.stato === 'attesa');
@@ -818,8 +828,8 @@ async function vEvento(id) {
   return testa + `<div class="wrap sez">
     <h1 style="font-size:24px;line-height:1.15">${esc(e.titolo)}</h1>
     <p class="sub" style="font-size:15px">${esc(maiusc(quandoEvento(e)))}</p>
-    ${dove ? `<p style="margin:8px 0">📍 ${esc([e.luogo?.nome, e.ritrovo_testo].filter(Boolean).join(' – '))}
-      ${e.luogo ? `<br><a href="${mappa(e.luogo)}" target="_blank" rel="noopener">Apri in Google Maps</a>` : ''}</p>` : ''}
+    ${dove ? `<p style="margin:8px 0">📍 ${esc(dove)}
+      <br><a href="${mappaRitrovo(e)}" target="_blank" rel="noopener">Apri in Google Maps</a></p>` : e.tipo === 'allenamento' && e.stato !== 'annullato' ? `<p class="muted" style="margin:8px 0">📍 Ritrovo: in arrivo</p>` : ''}
     ${e.stato === 'annullato' ? `<div class="box err"><b>Annullato</b>${esc(e.motivo_annullamento || '')}</div>` : ''}
     ${e.stato !== 'annullato' && e.stato !== 'in_arrivo' ? `<div style="margin:12px 0">
       <div style="display:flex;justify-content:space-between;font-size:14px"><b>${e.posti != null ? `${c.confermati} su ${e.posti} posti occupati` : `${c.confermati} iscritti`}</b>
@@ -1613,11 +1623,10 @@ AZ.almElimina = async () => {
 async function aSettimana() {
   if (!S.settLun) S.settLun = lunediDi(piuGiorni(oggi(), 7));
   const lun = S.settLun;
-  const [righe, luoghi] = await Promise.all([rpc('isc_anteprima_settimana', { p_lunedi: lun }), caricaLuoghi()]);
+  const [righe] = await Promise.all([rpc('isc_anteprima_settimana', { p_lunedi: lun }), caricaLuoghi()]);
   const dom = piuGiorni(lun, 6);
   const titoloSett = `${fmt(lun + 'T12:00:00', { day: 'numeric', month: 'long' })} – ${fmt(dom + 'T12:00:00', { day: 'numeric', month: 'long' })}`;
   const daPubbl = righe.filter(r => !r.evento_id), pubbl = righe.filter(r => r.evento_id);
-  const optLuoghi = sel => `<option value="">—</option>` + luoghi.filter(l => l.attivo || l.id === sel).map(l => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${esc(l.nome)}</option>`).join('');
   return testata('Programma la settimana', { admin: true, indietro: '#/admin', indietroTesto: 'Area coordinatore' }) + `<div class="wrap sez">
     <div class="card sett"><button class="btn sec piccolo" data-act="settSposta" data-n="-7">‹</button><b>${esc(titoloSett)}</b><button class="btn sec piccolo" data-act="settSposta" data-n="7">›</button></div>
     ${!righe.length ? `<div class="box info"><b>Nessun modello</b>Crea prima gli allenamenti ricorrenti in <a href="#/admin/modelli">Modelli</a>.</div>` : ''}
@@ -1631,8 +1640,7 @@ async function aSettimana() {
         <details><summary>Cambia per questa data</summary>
           <div class="due"><div><label class="l">Ora</label><input type="time" name="ora_${r.modello_id}" value="${esc(r.ora_inizio)}" data-orig="${esc(r.ora_inizio)}"></div>
           <div><label class="l">Posti</label><input type="number" min="0" name="posti_${r.modello_id}" value="${r.posti ?? ''}" data-orig="${r.posti ?? ''}" placeholder="illimitati"></div></div>
-          <label class="l">Luogo</label><select name="luogo_${r.modello_id}" data-orig="${r.luogo_id || ''}">${optLuoghi(r.luogo_id)}</select>
-          <label class="l">Ritrovo (testo libero)</label><input name="rit_${r.modello_id}" placeholder="es. parcheggio della chiesa" data-memo="ritrovo">
+          <label class="l">Ritrovo</label><input name="rit_${r.modello_id}" placeholder="${esc(r.luogo || 'scrivi o scegli un luogo salvato')}" data-memo="ritrovo">
         </details></div>`).join('')}
       <button class="btn pieno" style="font-size:18px">Pubblica settimana</button></form>` : righe.length ? '<div class="box ok"><b>Settimana già pubblicata ✓</b></div>' : ''}
     ${pubbl.length ? `<p class="etich">Già pubblicati</p>${pubbl.map(r => `<div class="card riga">
@@ -1645,11 +1653,13 @@ AZ.settSposta = el => { S.settLun = piuGiorni(S.settLun, +el.dataset.n); ridiseg
 MODULI.pubblicaSett = async f => {
   const scelte = $$('input[name=m]:checked', f).map(i => {
     const id = i.value, o = { modello_id: id };
-    const ora = f.elements['ora_' + id], posti = f.elements['posti_' + id], luogo = f.elements['luogo_' + id], rit = f.elements['rit_' + id];
+    const ora = f.elements['ora_' + id], posti = f.elements['posti_' + id], rit = f.elements['rit_' + id];
     if (ora.value && ora.value !== ora.dataset.orig) o.ora_inizio = ora.value;
     if (posti.value !== posti.dataset.orig) o.posti = posti.value === '' ? null : +posti.value;
-    if (luogo.value !== luogo.dataset.orig && luogo.value) o.luogo_id = luogo.value;
-    if (rit.value.trim()) o.ritrovo_testo = rit.value.trim();
+    if (rit.value.trim()) {
+      const x = leggiRitrovo(rit.value);
+      if (x.luogo_id) o.luogo_id = x.luogo_id; else o.ritrovo_testo = x.ritrovo_testo;
+    }
     return o;
   });
   if (!scelte.length) return toast('Nessun allenamento spuntato');
@@ -1663,7 +1673,7 @@ AZ.condividiSettimana = async () => {
   const lista = await lavora(() => rpc('isc_elenco_eventi', { p_dal: S.settLun, p_al: piuGiorni(S.settLun, 6) }));
   if (!lista) return;
   const all = lista.filter(e => e.tipo === 'allenamento' && e.stato === 'pubblicato');
-  const righe = all.map(e => `• ${maiusc(dataBreve(e.data_inizio))} · ${ora(e.data_inizio)} – ${e.titolo}${e.luogo ? ', ' + e.luogo.nome : ''}${e.ritrovo_testo ? ' (' + e.ritrovo_testo + ')' : ''}`);
+  const righe = all.map(e => `• ${maiusc(dataBreve(e.data_inizio))} · ${ora(e.data_inizio)} – ${e.titolo}${ritrovoDi(e) ? ', ' + ritrovoDi(e) : ''}`);
   apriWhatsApp(`🥾 *Allenamenti della settimana*\n${fmt(S.settLun + 'T12:00:00', { day: 'numeric', month: 'long' })} – ${fmt(piuGiorni(S.settLun, 6) + 'T12:00:00', { day: 'numeric', month: 'long' })}\n\n${righe.join('\n')}\n\nIscriviti qui: ${linkApp('#/allenamenti')}`);
 };
 
@@ -1737,8 +1747,8 @@ async function aEvento(id) {
       `<select name="stato">${['bozza', 'in_arrivo', 'pubblicato'].map(s => `<option value="${s}" ${e.stato === s ? 'selected' : ''}>${STATI[s]}</option>`).join('')}</select>`}
     <div class="due"><div><label class="l">Inizio</label><input type="datetime-local" name="data_inizio" required value="${aInput(e.data_inizio)}" data-change="dateEvento"></div>
       <div><label class="l">Fine</label><input type="datetime-local" name="data_fine" value="${aInput(e.data_fine)}" data-change="dateEvento"></div></div>
-    <label class="l">Luogo</label><select name="luogo_id">${opt(luoghi, e.luogo_id, l => l.nome)}</select>
-    <label class="l">Ritrovo (testo libero)</label><input name="ritrovo_testo" value="${esc(e.ritrovo_testo || '')}" placeholder="es. parcheggio della chiesa" data-memo="ritrovo">
+    <label class="l">Ritrovo</label><input name="ritrovo" value="${esc(e.ritrovo_testo || luoghi.find(l => l.id === e.luogo_id)?.nome || '')}" placeholder="scrivi o scegli un luogo salvato" data-memo="ritrovo">
+    <p class="muted" style="margin:4px 0 0">Se scegli un luogo salvato, la mappa usa le sue coordinate. Se scrivi a mano, metti anche il paese (es. parcheggio della chiesa, Istrana).</p>
     <div class="due"><div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${e.posti ?? ''}" placeholder="illimitati" data-memo="posti"></div>
       <div><label class="l">Referente</label><select name="istruttore_id">${opt(istruttori, e.istruttore_id, s => s.nome + ' ' + s.cognome)}</select></div></div>
     ${usc ? `<label class="l">Quota indicativa</label><input name="quota_testo" value="${esc(e.quota_testo || '')}" placeholder="es. 15 € pullman" data-memo="quota">` : ''}
@@ -1791,7 +1801,7 @@ MODULI.evento = async f => {
   const p = {
     titolo: v('titolo'), descrizione: v('descrizione') || null,
     data_inizio: daInput(v('data_inizio')), data_fine: daInput(v('data_fine')),
-    luogo_id: v('luogo_id') || null, ritrovo_testo: v('ritrovo_testo') || null,
+    ...leggiRitrovo(v('ritrovo')),
     posti: v('posti') === '' ? null : +v('posti'), istruttore_id: v('istruttore_id') || null,
     apertura_iscrizioni: daInput(v('apertura_iscrizioni')), chiusura_iscrizioni: daInput(v('chiusura_iscrizioni')),
     aperto_ospiti: f.aperto_ospiti.checked, ripensamento_attivo: f.ripensamento_attivo.checked,
@@ -2242,7 +2252,8 @@ async function aModello(id) {
         <div><label class="l">Ora</label><input type="time" name="ora_inizio" required value="${esc((m.ora_inizio || '').slice(0, 5))}"></div></div>
       <div class="due"><div><label class="l">Durata (minuti)</label><input type="number" min="15" name="durata_minuti" value="${m.durata_minuti}" data-memo="durata"></div>
         <div><label class="l">Posti</label><input type="number" min="0" name="posti" value="${m.posti ?? ''}" placeholder="illimitati" data-memo="posti"></div></div>
-      <label class="l">Luogo</label><select name="luogo_id">${opt(luoghi, m.luogo_id, l => l.nome)}</select>
+      <label class="l">Ritrovo</label><select name="luogo_id">${opt(luoghi, m.luogo_id, l => l.nome)}</select>
+      <p class="muted" style="margin:4px 0 0">Scegli tra i luoghi salvati, oppure lascia vuoto se cambia ogni volta (es. sabato): lo scrivi poi sulla singola data.</p>
       <label class="l">Tipo di attività</label><input name="tipo_attivita" value="${esc(m.tipo_attivita || '')}" placeholder="es. Camminata, Tecnica in campo" data-memo="tipo_attivita">
       <label class="l">Istruttore referente</label><select name="istruttore_id">${opt(istruttori, m.istruttore_id, s => s.nome + ' ' + s.cognome)}</select>
       <p class="etich">Iscrizioni</p>
