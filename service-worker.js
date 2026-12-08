@@ -3,7 +3,7 @@
 // Immagini pubbliche (locandine, foto): prima la copia salvata, per risparmiare traffico.
 // Le chiamate al database non vengono mai salvate.
 // Notifiche push: le mostra e, al tocco, apre l'app sulla pagina giusta.
-const VERSIONE = 'isc-app-v8';
+const VERSIONE = 'isc-app-v9';
 const IMMAGINI = 'isc-img';
 const GUSCIO = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-240.png'];
 

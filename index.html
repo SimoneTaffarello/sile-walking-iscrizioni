@@ -180,7 +180,7 @@ const CFG = {
   bucket: 'isc-media',
   xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   vapid: 'BIBsZE_5BeuL-pIHE5Inh-SJDyb--y3scqAA7HOYtPpFo0t9f69gRPUVmN3Iak0VKZraPIWARdp-7boEkVOdnxs',  // chiave pubblica delle notifiche
-  versione: '1.6'
+  versione: '1.7'
 };
 // Caratteri grandi: scelta salvata su questo telefono, applicata prima di disegnare
 function leggiMem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -2357,6 +2357,9 @@ const IMPOSTAZIONI = [
   ['contatti', 'Contatti (in Informazioni utili)', 'area'],
   ['testo_regole', 'Regole del gruppo', 'area'],
   ['testo_privacy', 'Informativa privacy', 'area'],
+  ['pubblica_auto_attiva', 'Pubblica da sola la settimana successiva (dai modelli spuntati, con locandina)', 'bool'],
+  ['pubblica_auto_giorno', 'Pubblicazione automatica: giorno', [['1', 'Lunedì'], ['2', 'Martedì'], ['3', 'Mercoledì'], ['4', 'Giovedì'], ['5', 'Venerdì'], ['6', 'Sabato'], ['7', 'Domenica']]],
+  ['pubblica_auto_ora', 'Pubblicazione automatica: ora (es. 12:00)', 'txt'],
   ['nomi_partecipanti', 'Nomi dei partecipanti visti dai soci', [['abbreviati', 'Abbreviati (Mario R.)'], ['completi', 'Completi (Mario Rossi)']]],
   ['invito_ore', "Link d'accesso personale: valido per quante ore se non usato (massimo 168 = 7 giorni)", 'num'],
   ['blocco_notizie', "Parti dell'app visibili ai soci: Notizie (bacheca e avvisi)", 'bool'],
